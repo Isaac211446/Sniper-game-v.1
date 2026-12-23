@@ -43,7 +43,7 @@
     }
 
     .topbar, .brand, .top-actions, .panel-heading, .readout, .bottom-bar,
-    .controls, .control-label, .skin-picker, .range-heading, .ammo-dots {
+    .controls, .control-label, .scope-picker, .color-options, .range-heading, .ammo-dots {
       display: flex;
       align-items: center;
     }
@@ -181,31 +181,73 @@
     .readout .wind-value { color: var(--accent); }
     .section { display: flex; flex-direction: column; gap: 11px; }
     .control-label { justify-content: space-between; }
-    .skin-picker { gap: 7px; }
-    .skin-button {
+    .scope-picker {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .scope-card {
       min-width: 0;
-      flex: 1;
-      padding: 9px 5px;
+      min-height: 80px;
+      padding: 6px 7px 5px;
       border: 1px solid var(--line);
       background: rgba(255,255,255,.025);
       color: var(--muted);
       cursor: pointer;
-      font-size: 9px;
-      letter-spacing: .07em;
-      transition: color .15s, border-color .15s, background .15s;
+      text-align: left;
+      transition: border-color .15s, background .15s;
     }
-    .skin-button:hover { color: var(--ink); border-color: rgba(215,237,155,.4); }
-    .skin-button.active { color: var(--accent); border-color: rgba(215,237,155,.55); background: rgba(215,237,155,.08); }
-    .skin-swatch { display: block; width: 16px; height: 16px; margin: 0 auto 6px; border: 1px solid currentColor; border-radius: 50%; position: relative; }
-    .skin-swatch::before, .skin-swatch::after { content: ""; position: absolute; background: currentColor; }
-    .skin-swatch::before { width: 1px; height: 20px; left: 7px; top: -3px; opacity: .8; }
-    .skin-swatch::after { height: 1px; width: 20px; top: 7px; left: -3px; opacity: .8; }
-    .skin-button[data-skin="amber"] { color: #e1b475; }
-    .skin-button[data-skin="amber"] .skin-swatch { border-radius: 3px; }
-    .skin-button[data-skin="amber"] .skin-swatch::after { width: 8px; left: 3px; }
-    .skin-button[data-skin="ice"] { color: #9ed5dd; }
-    .skin-button[data-skin="ice"] .skin-swatch { border-radius: 1px; transform: rotate(45deg) scale(.8); }
-    .skin-button.active[data-skin="amber"], .skin-button.active[data-skin="ice"] { border-color: currentColor; }
+    .scope-card:hover { border-color: rgba(215,237,155,.4); }
+    .scope-card.active { border-color: var(--accent); background: rgba(215,237,155,.08); }
+    .scope-preview { display: block; width: 100%; height: auto; margin: 0 0 3px; }
+    .scope-card-footer { display: grid; gap: 2px; }
+    .scope-card-name { color: var(--ink); font-size: 8px; letter-spacing: .04em; line-height: 1.1; }
+    .scope-card-status { color: var(--muted); font-size: 7px; letter-spacing: .06em; text-transform: uppercase; }
+    .scope-card.active .scope-card-status { color: var(--accent); }
+    .color-options { gap: 8px; }
+    .color-swatch {
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 50%;
+      background: var(--swatch-color);
+      cursor: pointer;
+    }
+    .color-swatch[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .customizer { display: flex; flex-direction: column; gap: 12px; }
+    .customizer .control-label { margin-bottom: 1px; }
+    .slider-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 8px; }
+    .slider-row span { color: var(--muted); font-size: 8px; letter-spacing: .1em; }
+    .slider-row output { color: var(--ink); font-size: 9px; font-variant-numeric: tabular-nums; }
+    .slider-row input { grid-column: 1 / -1; width: 100%; height: 14px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+    .equipped-scope {
+      display: grid;
+      grid-template-columns: 90px minmax(0, 1fr);
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.025);
+    }
+    .equipped-scope .scope-preview { width: 90px; }
+    .equipped-scope-info { display: grid; gap: 4px; }
+    .equipped-scope-info strong { color: var(--ink); font-size: 9px; letter-spacing: .08em; }
+    .equipped-scope-info span { color: var(--muted); font-size: 9px; }
+    .scope-open-button {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 38px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.025);
+      color: var(--accent);
+      cursor: pointer;
+      font-size: 8px;
+      letter-spacing: .1em;
+    }
+    .scope-open-button:hover { border-color: var(--accent); background: rgba(215,237,155,.06); }
     .ammo-dots { gap: 7px; }
     .ammo-dot { width: 8px; height: 8px; border: 1px solid var(--accent-dark); border-radius: 50%; }
     .ammo-dot.spent { border-color: rgba(255,255,255,.16); background: rgba(255,255,255,.06); }
@@ -244,6 +286,25 @@
     .modal-card { width: min(390px, 100%); padding: 30px; border: 1px solid var(--line); background: #171d17; text-align: center; }
     .modal-card h2 { margin: 12px 0 8px; font-weight: 500; letter-spacing: .04em; }
     .modal-card p { margin: 0 0 22px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .scope-modal-card { width: min(760px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; padding: 23px; text-align: left; }
+    .scope-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+    .scope-modal-head h2 { margin: 5px 0 0; font-size: 18px; }
+    .scope-modal-head p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .scope-modal-close {
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 18px;
+    }
+    .scope-workbench { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(210px, .7fr); gap: 20px; }
+    .scope-workbench .scope-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .scope-workbench .customizer { align-self: start; padding: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.02); }
+    .scope-workbench .scope-section { min-width: 0; }
+    .scope-workbench .scope-card-name { font-size: 9px; }
+    .scope-workbench .scope-card-status { font-size: 8px; }
 
     body[data-skin="amber"] { --accent: #e1b475; --accent-dark: #a8844e; }
     body[data-skin="ice"] { --accent: #9ed5dd; --accent-dark: #6b9fa7; }
@@ -255,7 +316,7 @@
       .side-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px; }
       .side-panel > .level-card { grid-row: span 2; }
       .side-panel > .readouts { align-self: center; }
-      .side-panel > .section { grid-column: 1 / -1; }
+      .side-panel > .section, .side-panel > .scope-section, .side-panel > .customizer { grid-column: 1 / -1; }
       .side-panel > .controls { grid-column: 1 / -1; }
       .side-panel > .hint { grid-column: 1 / -1; }
       .controls { margin-top: 0; }
@@ -270,12 +331,17 @@
       .hud-right { right: 20px; top: 20px; }
       .hud-bottom { right: 20px; bottom: 20px; }
       .side-panel { grid-template-columns: 1fr; }
-      .side-panel > .level-card, .side-panel > .section, .side-panel > .controls, .side-panel > .hint { grid-column: auto; grid-row: auto; }
+      .side-panel > .level-card, .side-panel > .section, .side-panel > .scope-section, .side-panel > .customizer, .side-panel > .controls, .side-panel > .hint { grid-column: auto; grid-row: auto; }
       .side-panel > .readouts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
       .bottom-bar { gap: 8px; font-size: 8px; }
       .bottom-stat { gap: 5px; }
       .bottom-stat strong { font-size: 11px; }
       .bottom-bar .keycap { display: none; }
+    }
+    @media (max-width: 620px) {
+      .scope-modal-card { padding: 17px; }
+      .scope-workbench { grid-template-columns: 1fr; gap: 16px; }
+      .scope-workbench .customizer { padding: 11px; }
     }
   </style>
 </head>
@@ -328,12 +394,15 @@
         </div>
 
         <div class="section">
-          <div class="control-label"><span>OPTIC RETICLE</span><span>3 DESIGNS</span></div>
-          <div class="skin-picker" role="group" aria-label="Choose scope reticle">
-            <button class="skin-button active" data-skin="classic" aria-pressed="true"><span class="skin-swatch"></span>CLASSIC</button>
-            <button class="skin-button" data-skin="amber" aria-pressed="false"><span class="skin-swatch"></span>AMBER</button>
-            <button class="skin-button" data-skin="ice" aria-pressed="false"><span class="skin-swatch"></span>ICE</button>
+          <div class="control-label"><span>EQUIPPED OPTIC</span><span>6 DESIGNS</span></div>
+          <div class="equipped-scope">
+            <canvas class="scope-preview" id="equippedPreview" width="160" height="64" aria-hidden="true"></canvas>
+            <div class="equipped-scope-info">
+              <strong id="equippedScopeName">CLASSIC MILITARY</strong>
+              <span>Custom reticle profile</span>
+            </div>
           </div>
+          <button class="scope-open-button" id="openScopePicker">SCOPE SELECTION &amp; CUSTOMIZATION <span aria-hidden="true">↗</span></button>
         </div>
 
         <div class="controls">
@@ -351,6 +420,72 @@
       <div class="bottom-stat"><span class="keycap">SPACE</span><span>FIRE</span></div>
     </footer>
   </main>
+
+  <div class="modal" id="scopeModal" role="dialog" aria-modal="true" aria-labelledby="scopeModalTitle">
+    <div class="modal-card scope-modal-card">
+      <div class="scope-modal-head">
+        <div>
+          <div class="eyebrow">OPTIC WORKBENCH</div>
+          <h2 id="scopeModalTitle">Scope selection</h2>
+          <p>Equip a reticle and tune its appearance. Changes apply immediately.</p>
+        </div>
+        <button class="scope-modal-close" id="closeScopePicker" aria-label="Close scope selection">×</button>
+      </div>
+      <div class="scope-workbench">
+        <div class="section scope-section">
+          <div class="control-label"><span>AVAILABLE DESIGNS</span><span>6 UNLOCKED</span></div>
+          <div class="scope-picker" id="scopePicker" role="group" aria-label="Choose a scope design">
+            <button class="scope-card active" data-scope="classic" aria-pressed="true">
+              <canvas class="scope-preview" data-preview="classic" width="160" height="64" aria-hidden="true"></canvas>
+              <span class="scope-card-footer"><span class="scope-card-name">Classic Military</span><span class="scope-card-status">Equipped</span></span>
+            </button>
+            <button class="scope-card" data-scope="tactical" aria-pressed="false">
+              <canvas class="scope-preview" data-preview="tactical" width="160" height="64" aria-hidden="true"></canvas>
+              <span class="scope-card-footer"><span class="scope-card-name">Modern Tactical</span><span class="scope-card-status">Select</span></span>
+            </button>
+            <button class="scope-card" data-scope="mildot" aria-pressed="false">
+              <canvas class="scope-preview" data-preview="mildot" width="160" height="64" aria-hidden="true"></canvas>
+              <span class="scope-card-footer"><span class="scope-card-name">Mil-Dot</span><span class="scope-card-status">Select</span></span>
+            </button>
+            <button class="scope-card" data-scope="duplex" aria-pressed="false">
+              <canvas class="scope-preview" data-preview="duplex" width="160" height="64" aria-hidden="true"></canvas>
+              <span class="scope-card-footer"><span class="scope-card-name">Hunting Duplex</span><span class="scope-card-status">Select</span></span>
+            </button>
+            <button class="scope-card" data-scope="precision" aria-pressed="false">
+              <canvas class="scope-preview" data-preview="precision" width="160" height="64" aria-hidden="true"></canvas>
+              <span class="scope-card-footer"><span class="scope-card-name">Precision Competition</span><span class="scope-card-status">Select</span></span>
+            </button>
+            <button class="scope-card" data-scope="digital" aria-pressed="false">
+              <canvas class="scope-preview" data-preview="digital" width="160" height="64" aria-hidden="true"></canvas>
+              <span class="scope-card-footer"><span class="scope-card-name">Digital Tactical</span><span class="scope-card-status">Select</span></span>
+            </button>
+          </div>
+        </div>
+        <div class="customizer" aria-label="Reticle customization">
+          <div class="control-label"><span>RETICLE CUSTOMIZATION</span><span id="customizingScope">CLASSIC</span></div>
+          <div class="color-options" id="reticleColors" role="group" aria-label="Reticle color">
+            <button class="color-swatch" style="--swatch-color:#d7ed9b" data-color="#d7ed9b" aria-label="Phosphor green" aria-pressed="true"></button>
+            <button class="color-swatch" style="--swatch-color:#f0bf74" data-color="#f0bf74" aria-label="Amber" aria-pressed="false"></button>
+            <button class="color-swatch" style="--swatch-color:#9ed5dd" data-color="#9ed5dd" aria-label="Ice blue" aria-pressed="false"></button>
+            <button class="color-swatch" style="--swatch-color:#ed8f78" data-color="#ed8f78" aria-label="Signal red" aria-pressed="false"></button>
+            <button class="color-swatch" style="--swatch-color:#f0f3e8" data-color="#f0f3e8" aria-label="Warm white" aria-pressed="false"></button>
+          </div>
+          <label class="slider-row" for="brightnessControl">
+            <span>BRIGHTNESS</span><output id="brightnessOutput" for="brightnessControl">90%</output>
+            <input id="brightnessControl" type="range" min="25" max="100" step="1" value="90">
+          </label>
+          <label class="slider-row" for="thicknessControl">
+            <span>LINE THICKNESS</span><output id="thicknessOutput" for="thicknessControl">1.0×</output>
+            <input id="thicknessControl" type="range" min="6" max="18" step="1" value="10">
+          </label>
+          <label class="slider-row" for="sizeControl">
+            <span>RETICLE SIZE</span><output id="sizeOutput" for="sizeControl">1.00×</output>
+            <input id="sizeControl" type="range" min="70" max="140" step="1" value="100">
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="modal" id="endModal" role="dialog" aria-modal="true" aria-labelledby="endTitle">
     <div class="modal-card">
@@ -381,12 +516,35 @@
       const zoomButton = document.getElementById("zoomButton");
       const zoomReadout = document.getElementById("zoomReadout");
       const endModal = document.getElementById("endModal");
+      const scopeModal = document.getElementById("scopeModal");
+      const equippedScopeName = document.getElementById("equippedScopeName");
+      const brightnessControl = document.getElementById("brightnessControl");
+      const thicknessControl = document.getElementById("thicknessControl");
+      const sizeControl = document.getElementById("sizeControl");
+      const brightnessOutput = document.getElementById("brightnessOutput");
+      const thicknessOutput = document.getElementById("thicknessOutput");
+      const sizeOutput = document.getElementById("sizeOutput");
+      const customizingScope = document.getElementById("customizingScope");
+
+      const scopeDesigns = {
+        classic: { name: "Classic Military", theme: "classic", color: "#d7ed9b", brightness: .9, thickness: 1, size: 1 },
+        tactical: { name: "Modern Tactical", theme: "ice", color: "#9ed5dd", brightness: .9, thickness: 1, size: 1 },
+        mildot: { name: "Mil-Dot", theme: "classic", color: "#d7ed9b", brightness: .86, thickness: 1, size: 1 },
+        duplex: { name: "Hunting Duplex", theme: "amber", color: "#f0bf74", brightness: .9, thickness: 1, size: 1 },
+        precision: { name: "Precision Competition", theme: "ice", color: "#f0f3e8", brightness: .82, thickness: .8, size: .9 },
+        digital: { name: "Digital Tactical", theme: "ice", color: "#9ed5dd", brightness: .88, thickness: 1, size: 1 }
+      };
+      const scopeSettings = Object.keys(scopeDesigns).reduce((settings, id) => {
+        const { color, brightness, thickness, size } = scopeDesigns[id];
+        settings[id] = { color, brightness, thickness, size };
+        return settings;
+      }, {});
 
       const state = {
         level: 1, score: 0, hits: 0, criticals: 0, shots: 0,
         ammo: 3, wind: 0, windDirection: 1, distance: 0, zoom: 1,
         pointer: { x: 0, y: 0 }, pointerActive: false, target: { x: 0, y: 0 },
-        toastTimer: 0, skin: "classic", complete: false, transitioning: false
+        toastTimer: 0, scopeId: "classic", complete: false, transitioning: false
       };
 
       const width = () => viewport.clientWidth;
@@ -467,7 +625,7 @@
       }
 
       function fire() {
-        if (state.complete || state.transitioning || endModal.classList.contains("open")) return;
+        if (state.complete || state.transitioning || scopeModal.classList.contains("open") || endModal.classList.contains("open")) return;
         if (state.ammo <= 0) {
           showToast("NO ROUNDS — REPOSITIONING", true);
           setLevel();
@@ -672,54 +830,183 @@
         ctx.restore();
       }
 
+      function reticleLine(context, x1, y1, x2, y2, thickness) {
+        context.lineWidth = thickness;
+        context.beginPath();
+        context.moveTo(x1, y1);
+        context.lineTo(x2, y2);
+        context.stroke();
+      }
+
+      function reticleDot(context, x, y, radius) {
+        context.beginPath();
+        context.arc(x, y, radius, 0, Math.PI * 2);
+        context.fill();
+      }
+
+      function renderReticle(context, designId, x, y, scale, settings) {
+        context.save();
+        context.translate(x, y);
+        context.scale(scale, scale);
+        context.strokeStyle = settings.color;
+        context.fillStyle = settings.color;
+        context.globalAlpha = settings.brightness;
+        context.lineCap = "butt";
+        context.lineJoin = "miter";
+        const thin = settings.thickness;
+        const fine = .65 * thin;
+        const medium = 1.15 * thin;
+
+        if (designId === "classic") {
+          reticleLine(context, -44, 0, -7, 0, fine);
+          reticleLine(context, 7, 0, 44, 0, fine);
+          reticleLine(context, 0, -44, 0, -7, fine);
+          reticleLine(context, 0, 7, 0, 44, fine);
+          reticleDot(context, 0, 0, 1.2 * thin);
+          [-32, -24, 24, 32].forEach(tick => {
+            reticleLine(context, tick, -2, tick, 2, fine);
+            reticleLine(context, -2, tick, 2, tick, fine);
+          });
+          [-18, -27, -36].forEach(tick => reticleLine(context, -2.5, tick, 2.5, tick, fine));
+          context.beginPath();
+          context.arc(0, 0, 4, 0, Math.PI * 2);
+          context.lineWidth = fine;
+          context.stroke();
+        } else if (designId === "tactical") {
+          [-48, 48].forEach(sign => {
+            reticleLine(context, sign * 0.18, 0, sign, 0, fine);
+            reticleLine(context, 0, sign * 0.18, 0, sign, fine);
+            for (let distance = 10; distance <= 42; distance += 5) {
+              const major = distance % 10 === 0;
+              const mark = major ? 5 : 2.5;
+              reticleLine(context, sign * distance, -mark, sign * distance, mark, major ? medium : fine);
+              reticleLine(context, -mark, sign * distance, mark, sign * distance, major ? medium : fine);
+            }
+          });
+          reticleLine(context, -7, 0, -3, 0, medium);
+          reticleLine(context, 3, 0, 7, 0, medium);
+          reticleLine(context, 0, -7, 0, -3, medium);
+          reticleLine(context, 0, 3, 0, 7, medium);
+          context.beginPath();
+          context.moveTo(0, -3.2); context.lineTo(3.2, 0);
+          context.lineTo(0, 3.2); context.lineTo(-3.2, 0); context.closePath();
+          context.lineWidth = fine;
+          context.stroke();
+          [-22, 22].forEach(sign => {
+            reticleLine(context, sign, 8, sign + Math.sign(sign) * 4, 12, fine);
+            reticleLine(context, sign, -8, sign + Math.sign(sign) * 4, -12, fine);
+          });
+        } else if (designId === "mildot") {
+          reticleLine(context, -46, 0, -4, 0, fine);
+          reticleLine(context, 4, 0, 46, 0, fine);
+          reticleLine(context, 0, -46, 0, -4, fine);
+          reticleLine(context, 0, 4, 0, 46, fine);
+          for (let distance = 8; distance <= 40; distance += 8) {
+            [-1, 1].forEach(sign => {
+              reticleDot(context, sign * distance, 0, 1.35 * thin);
+              reticleDot(context, 0, sign * distance, 1.35 * thin);
+            });
+          }
+          reticleDot(context, 0, 0, .8 * thin);
+        } else if (designId === "duplex") {
+          [-1, 1].forEach(sign => {
+            reticleLine(context, sign * 50, 0, sign * 19, 0, 3.7 * thin);
+            reticleLine(context, sign * 19, 0, sign * 8, 0, 1.8 * thin);
+            reticleLine(context, sign * 8, 0, sign * 2, 0, fine);
+            reticleLine(context, 0, sign * 50, 0, sign * 19, 3.7 * thin);
+            reticleLine(context, 0, sign * 19, 0, sign * 8, 1.8 * thin);
+            reticleLine(context, 0, sign * 8, 0, sign * 2, fine);
+          });
+          reticleDot(context, 0, 0, .85 * thin);
+        } else if (designId === "precision") {
+          reticleLine(context, -40, 0, -3, 0, fine);
+          reticleLine(context, 3, 0, 40, 0, fine);
+          reticleLine(context, 0, -40, 0, -3, fine);
+          reticleLine(context, 0, 3, 0, 40, fine);
+          for (let distance = 8; distance <= 32; distance += 8) {
+            const mark = distance === 16 ? 3 : 1.8;
+            reticleLine(context, distance, -mark, distance, mark, fine);
+            reticleLine(context, -distance, -mark, -distance, mark, fine);
+            reticleLine(context, -mark, distance, mark, distance, fine);
+            reticleLine(context, -mark, -distance, mark, -distance, fine);
+          }
+          context.beginPath();
+          context.arc(0, 0, 6, 0, Math.PI * 2);
+          context.lineWidth = fine;
+          context.stroke();
+          reticleDot(context, 0, 0, .8 * thin);
+        } else if (designId === "digital") {
+          context.setLineDash([8, 4]);
+          context.beginPath();
+          context.arc(0, 0, 23, 0, Math.PI * 2);
+          context.lineWidth = fine;
+          context.stroke();
+          context.setLineDash([]);
+          [-1, 1].forEach(sign => {
+            reticleLine(context, sign * 43, -13, sign * 43, 13, medium);
+            reticleLine(context, sign * 43, -13, sign * 34, -13, medium);
+            reticleLine(context, sign * 43, 13, sign * 34, 13, medium);
+            reticleLine(context, -13, sign * 43, 13, sign * 43, medium);
+            reticleLine(context, -13, sign * 43, -13, sign * 34, medium);
+            reticleLine(context, 13, sign * 43, 13, sign * 34, medium);
+          });
+          reticleLine(context, -31, 0, -7, 0, fine);
+          reticleLine(context, 7, 0, 31, 0, fine);
+          reticleLine(context, 0, -31, 0, -7, fine);
+          reticleLine(context, 0, 7, 0, 31, fine);
+          context.beginPath();
+          context.moveTo(0, -5); context.lineTo(5, 0);
+          context.lineTo(0, 5); context.lineTo(-5, 0); context.closePath();
+          context.lineWidth = medium;
+          context.stroke();
+          reticleDot(context, 0, 0, 1.1 * thin);
+        }
+        context.restore();
+      }
+
       function drawReticle() {
         const x = state.pointerActive ? state.pointer.x : width() / 2;
         const y = state.pointerActive ? state.pointer.y : height() / 2;
-        const color = getComputedStyle(document.body).getPropertyValue("--accent").trim();
-        ctx.save();
-        ctx.strokeStyle = color;
-        ctx.fillStyle = color;
-        ctx.lineWidth = 1;
-        ctx.globalAlpha = .9;
-        if (state.skin === "classic") {
-          const gap = 7;
-          const arm = 17;
-          ctx.beginPath();
-          ctx.moveTo(x - arm, y); ctx.lineTo(x - gap, y);
-          ctx.moveTo(x + gap, y); ctx.lineTo(x + arm, y);
-          ctx.moveTo(x, y - arm); ctx.lineTo(x, y - gap);
-          ctx.moveTo(x, y + gap); ctx.lineTo(x, y + arm);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(x, y, 2, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (state.skin === "amber") {
-          ctx.beginPath();
-          ctx.arc(x, y, 12, 0, Math.PI * 2);
-          ctx.moveTo(x - 25, y); ctx.lineTo(x - 15, y);
-          ctx.moveTo(x + 15, y); ctx.lineTo(x + 25, y);
-          ctx.moveTo(x, y - 25); ctx.lineTo(x, y - 15);
-          ctx.moveTo(x, y + 15); ctx.lineTo(x, y + 25);
-          ctx.moveTo(x - 22, y - 4); ctx.lineTo(x - 22, y + 4);
-          ctx.moveTo(x + 22, y - 4); ctx.lineTo(x + 22, y + 4);
-          ctx.stroke();
-          ctx.fillRect(x - 1, y - 1, 2, 2);
-        } else {
-          ctx.setLineDash([5, 5]);
-          ctx.beginPath();
-          ctx.arc(x, y, 19, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.beginPath();
-          ctx.moveTo(x - 27, y); ctx.lineTo(x - 8, y);
-          ctx.moveTo(x + 8, y); ctx.lineTo(x + 27, y);
-          ctx.moveTo(x, y - 27); ctx.lineTo(x, y - 8);
-          ctx.moveTo(x, y + 8); ctx.lineTo(x, y + 27);
-          ctx.moveTo(x, y - 4); ctx.lineTo(x + 4, y);
-          ctx.lineTo(x, y + 4); ctx.lineTo(x - 4, y); ctx.closePath();
-          ctx.stroke();
-        }
-        ctx.restore();
+        const settings = scopeSettings[state.scopeId];
+        const zoomScale = 1 + (state.zoom - 1) * .08;
+        renderReticle(ctx, state.scopeId, x, y, settings.size * zoomScale, settings);
+      }
+
+      function drawScopePreviews() {
+        document.querySelectorAll(".scope-preview[data-preview]").forEach(preview => {
+          const previewContext = preview.getContext("2d");
+          previewContext.clearRect(0, 0, preview.width, preview.height);
+          const designId = preview.dataset.preview;
+          renderReticle(previewContext, designId, preview.width / 2, preview.height / 2, .62, scopeSettings[designId]);
+        });
+        const equippedPreview = document.getElementById("equippedPreview");
+        const previewContext = equippedPreview.getContext("2d");
+        previewContext.clearRect(0, 0, equippedPreview.width, equippedPreview.height);
+        renderReticle(previewContext, state.scopeId, equippedPreview.width / 2, equippedPreview.height / 2, .62, scopeSettings[state.scopeId]);
+      }
+
+      function updateScopeControls() {
+        const settings = scopeSettings[state.scopeId];
+        const definition = scopeDesigns[state.scopeId];
+        document.body.dataset.skin = definition.theme;
+        customizingScope.textContent = definition.name.toUpperCase();
+        equippedScopeName.textContent = definition.name.toUpperCase();
+        brightnessControl.value = String(Math.round(settings.brightness * 100));
+        thicknessControl.value = String(Math.round(settings.thickness * 10));
+        sizeControl.value = String(Math.round(settings.size * 100));
+        brightnessOutput.textContent = Math.round(settings.brightness * 100) + "%";
+        thicknessOutput.textContent = settings.thickness.toFixed(1) + "×";
+        sizeOutput.textContent = settings.size.toFixed(2) + "×";
+        document.querySelectorAll(".scope-card").forEach(button => {
+          const active = button.dataset.scope === state.scopeId;
+          button.classList.toggle("active", active);
+          button.setAttribute("aria-pressed", String(active));
+          button.querySelector(".scope-card-status").textContent = active ? "Equipped" : "Select";
+        });
+        document.querySelectorAll(".color-swatch").forEach(button => {
+          button.setAttribute("aria-pressed", String(button.dataset.color === settings.color));
+        });
+        drawScopePreviews();
       }
 
       function draw() {
@@ -749,7 +1036,26 @@
         if (event.button === 0) fire();
       });
       fireButton.addEventListener("click", fire);
+      document.getElementById("openScopePicker").addEventListener("click", () => {
+        scopeModal.classList.add("open");
+        document.getElementById("closeScopePicker").focus();
+      });
+      document.getElementById("closeScopePicker").addEventListener("click", () => {
+        scopeModal.classList.remove("open");
+        document.getElementById("openScopePicker").focus();
+      });
+      scopeModal.addEventListener("click", event => {
+        if (event.target === scopeModal) {
+          scopeModal.classList.remove("open");
+          document.getElementById("openScopePicker").focus();
+        }
+      });
       document.addEventListener("keydown", event => {
+        if (event.code === "Escape" && scopeModal.classList.contains("open")) {
+          scopeModal.classList.remove("open");
+          document.getElementById("openScopePicker").focus();
+          return;
+        }
         if (event.code === "Space" && !event.repeat) {
           event.preventDefault();
           fire();
@@ -763,16 +1069,29 @@
         zoomButton.setAttribute("aria-label", "Change optic zoom, currently " + label);
         updateBallistics();
       });
-      document.querySelectorAll(".skin-button").forEach(button => {
+      document.querySelectorAll(".scope-card").forEach(button => {
         button.addEventListener("click", () => {
-          state.skin = button.dataset.skin;
-          document.body.dataset.skin = state.skin;
-          document.querySelectorAll(".skin-button").forEach(skinButton => {
-            const active = skinButton === button;
-            skinButton.classList.toggle("active", active);
-            skinButton.setAttribute("aria-pressed", String(active));
-          });
+          state.scopeId = button.dataset.scope;
+          updateScopeControls();
         });
+      });
+      document.querySelectorAll(".color-swatch").forEach(button => {
+        button.addEventListener("click", () => {
+          scopeSettings[state.scopeId].color = button.dataset.color;
+          updateScopeControls();
+        });
+      });
+      brightnessControl.addEventListener("input", () => {
+        scopeSettings[state.scopeId].brightness = Number(brightnessControl.value) / 100;
+        updateScopeControls();
+      });
+      thicknessControl.addEventListener("input", () => {
+        scopeSettings[state.scopeId].thickness = Number(thicknessControl.value) / 10;
+        updateScopeControls();
+      });
+      sizeControl.addEventListener("input", () => {
+        scopeSettings[state.scopeId].size = Number(sizeControl.value) / 100;
+        updateScopeControls();
       });
       document.getElementById("restartButton").addEventListener("click", () => {
         state.level = 1; state.score = 0; state.hits = 0; state.criticals = 0;
@@ -791,6 +1110,7 @@
 
       setLevel();
       updateScoreboard();
+      updateScopeControls();
       requestAnimationFrame(draw);
     })();
   </script>
