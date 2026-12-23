@@ -1,0 +1,37 @@
+@import "./interface.css";
+@import "./scope.css";
+
+:root {
+  color-scheme: dark;
+  --page: #0a0e0c;
+  --panel: #111713;
+  --panel-raised: #171e19;
+  --ink: #e6e9df;
+  --muted: #889287;
+  --subtle: #5e695f;
+  --line: rgba(215, 227, 208, .12);
+  --accent: #d7ed9b;
+  --accent-dim: #93aa65;
+  --danger: #ed8f78;
+  --font-ui: "Segoe UI", "Arial", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 50% -18%, rgba(52, 65, 53, .42), transparent 46%),
+    var(--page);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+body[data-skin="amber"] { --accent: #f0bf74; --accent-dim: #ad8751; }
+body[data-skin="ice"] { --accent: #9ed5dd; --accent-dim: #6b9fa7; }
+
+button { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }

@@ -1,1118 +1,158 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111612">
-  <title>Deadeye — Long Range</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --ink: #e8e9de;
-      --muted: #92998c;
-      --line: rgba(224, 231, 211, .13);
-      --panel: rgba(18, 23, 19, .9);
-      --accent: #d7ed9b;
-      --accent-dark: #9ab75d;
-      --danger: #ed8f78;
-      font-family: "Segoe UI", "Arial", sans-serif;
-    }
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b100e">
+    <meta name="description" content="DEADEYE — long-range optical training.">
+    <title>DEADEYE — Long Range</title>
+  </head>
+  <body data-skin="classic">
+    <main class="app">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Deadeye home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" focusable="false">
+              <circle cx="20" cy="20" r="13"></circle>
+              <path d="M20 2v12M20 26v12M2 20h12M26 20h12"></path>
+              <circle cx="20" cy="20" r="2"></circle>
+            </svg>
+          </span>
+          <span class="brand-copy"><strong>DEADEYE</strong><small>LONG RANGE / TRAINING DIVISION</small></span>
+        </a>
+        <div class="top-status"><span class="status-pip"></span><span>RANGE ONLINE</span><i></i><span>FIELD 07 · HIGH DESERT</span></div>
+      </header>
 
-    * { box-sizing: border-box; }
+      <section class="game-layout" aria-label="Long range training game">
+        <section class="range-panel">
+          <div class="range-heading">
+            <div><span class="eyebrow">LIVE OPTICAL FEED</span><strong>HIGH DESERT RANGE <span>/ 07</span></strong></div>
+            <div class="heading-mark"><span></span><span id="zoomReadout">OPTIC 1.0×</span></div>
+          </div>
+          <div class="scope-stage" id="scopeStage">
+            <div class="stage-grid" aria-hidden="true"></div>
+            <div class="stage-topline"><span>FIELD GLASS / <b>ACTIVE</b></span><span>DRAG TO PAN · CLICK TO FIRE</span></div>
+            <div class="scope-lens" id="scopeLens" aria-label="Circular optical view">
+              <div class="scope-world" id="scopeWorld"></div>
+              <div class="lens-coating" aria-hidden="true"></div>
+              <canvas class="reticle-canvas" id="reticleCanvas" aria-hidden="true"></canvas>
+              <div class="lens-glint" aria-hidden="true"></div>
+              <div class="lens-rim" aria-hidden="true"></div>
+            </div>
+            <div class="scope-vignette" aria-hidden="true"></div>
+            <div class="stage-corner stage-corner-left"><span>DRAG</span><b>↔</b><span>ADJUST SIGHTLINE</span></div>
+            <div class="stage-corner stage-corner-right"><span>OPTIC</span><b id="stageZoom">1.0×</b><span>VARIABLE</span></div>
+            <div class="toast" id="toast" role="status" aria-live="polite"></div>
+            <div class="stage-bottomline"><span>RETICLE CENTERED</span><span>OPTICAL SYSTEM / <b>LIVE</b></span></div>
+          </div>
+          <div class="range-footer">
+            <span>TRAINING DUMMY <i></i> VITAL ZONE = CRITICAL</span>
+            <span id="targetStatus">ACQUIRE TARGET</span>
+          </div>
+        </section>
 
-    body {
-      margin: 0;
-      min-width: 320px;
-      min-height: 100vh;
-      color: var(--ink);
-      background:
-        radial-gradient(ellipse at 50% -20%, #344032 0, transparent 52%),
-        #101410;
-    }
+        <aside class="side-panel" aria-label="Mission and optic controls">
+          <section class="mission-card">
+            <div class="panel-label"><span>MISSION PROGRESS</span><span>DRILL 01</span></div>
+            <div class="mission-level"><strong id="levelValue">01</strong><span id="progressLabel">01 / 100</span></div>
+            <div class="progress-track"><span class="progress-fill" id="progressFill"></span></div>
+            <div class="mission-note"><span>LIVE EXERCISE</span><b>LONG-RANGE QUALIFICATION</b></div>
+          </section>
 
-    button { font: inherit; }
+          <section class="data-card">
+            <div class="panel-label"><span>SHOT CONDITIONS</span><span>REAL-TIME</span></div>
+            <div class="readout"><span><i class="data-icon range-icon"></i> DISTANCE</span><strong id="distanceValue">322 m</strong></div>
+            <div class="readout"><span><i class="data-icon wind-icon" id="windArrow">↗</i> WIND</span><strong id="windValue">2.0 m/s</strong></div>
+            <div class="readout"><span><i class="data-icon target-icon">◎</i> ROUNDS</span><span class="ammo-dots" id="ammoDots" aria-label="3 rounds remaining"></span></div>
+            <div class="readout"><span><i class="data-icon accuracy-icon">⌁</i> ACCURACY</span><strong id="accuracyValue">—</strong></div>
+            <div class="solution"><span>BALLISTIC SOLUTION</span><strong id="solutionHud">DRIFT 0.02 m · DROP 0.00 m</strong></div>
+          </section>
 
-    .app {
-      width: min(1540px, 100%);
-      min-height: 100vh;
-      margin: 0 auto;
-      padding: 22px clamp(14px, 3vw, 42px) 25px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
+          <section class="optic-card">
+            <div class="panel-label"><span>INSTALLED OPTIC</span><span>01 / 06</span></div>
+            <div class="optic-preview-row">
+              <canvas class="optic-preview" id="equippedPreview" width="220" height="96" aria-hidden="true"></canvas>
+              <div class="optic-name"><strong id="equippedScopeName">CLASSIC MILITARY</strong><span>Custom reticle profile</span></div>
+            </div>
+            <button class="equipment-button" id="openScopePicker"><span>OPEN OPTIC WORKBENCH</span><b aria-hidden="true">↗</b></button>
+          </section>
 
-    .topbar, .brand, .top-actions, .panel-heading, .readout, .bottom-bar,
-    .controls, .control-label, .scope-picker, .color-options, .range-heading, .ammo-dots {
-      display: flex;
-      align-items: center;
-    }
-
-    .topbar, .panel-heading, .bottom-bar, .range-heading { justify-content: space-between; }
-    .brand { gap: 12px; }
-    .brand-mark {
-      width: 38px;
-      height: 38px;
-      display: grid;
-      place-items: center;
-      border: 1px solid rgba(215, 237, 155, .45);
-      border-radius: 50%;
-      color: var(--accent);
-      font-size: 20px;
-      line-height: 1;
-    }
-    .brand h1 { margin: 0; font-size: 17px; letter-spacing: .19em; font-weight: 700; }
-    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 10px; letter-spacing: .16em; }
-    .top-actions { gap: 10px; color: var(--muted); font-size: 11px; letter-spacing: .11em; }
-    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px #d7ed9b; }
-
-    .game-layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 286px;
-      gap: 16px;
-      flex: 1;
-      min-height: 580px;
-    }
-
-    .range-panel, .side-panel {
-      border: 1px solid var(--line);
-      background: var(--panel);
-      box-shadow: 0 18px 60px rgba(0, 0, 0, .22);
-    }
-
-    .range-panel { min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
-    .range-heading {
-      min-height: 49px;
-      padding: 0 17px;
-      border-bottom: 1px solid var(--line);
-      color: var(--muted);
-      font-size: 10px;
-      letter-spacing: .14em;
-    }
-    .range-heading strong { color: var(--ink); font-weight: 600; }
-    .range-heading .range-name { color: var(--accent); }
-    .viewport {
-      position: relative;
-      flex: 1;
-      min-height: 430px;
-      overflow: hidden;
-      background: #79816d;
-      cursor: crosshair;
-      isolation: isolate;
-    }
-    canvas { display: block; width: 100%; height: 100%; }
-    .lens-shade {
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-      background: radial-gradient(ellipse at center, transparent 34%, rgba(4, 7, 5, .15) 70%, rgba(4, 7, 5, .62) 130%);
-    }
-    .scope-rim {
-      position: absolute;
-      z-index: 1;
-      inset: 13px;
-      pointer-events: none;
-      border: 1px solid rgba(226, 234, 210, .16);
-      box-shadow: inset 0 0 0 1px rgba(3, 5, 3, .15);
-    }
-    .scope-rim::before, .scope-rim::after {
-      content: "";
-      position: absolute;
-      background: rgba(226, 234, 210, .25);
-    }
-    .scope-rim::before { width: 1px; height: 20px; top: -1px; left: 50%; }
-    .scope-rim::after { height: 1px; width: 20px; left: -1px; top: 50%; }
-
-    .hud {
-      position: absolute;
-      z-index: 2;
-      color: rgba(242, 245, 231, .88);
-      text-shadow: 0 1px 5px #101510;
-      font-size: 10px;
-      letter-spacing: .1em;
-      pointer-events: none;
-    }
-    .hud-left { left: 28px; top: 24px; }
-    .hud-right { right: 28px; top: 24px; text-align: right; }
-    .hud-bottom { right: 28px; bottom: 23px; text-align: right; }
-    .hud .hud-value { display: block; margin-top: 5px; font-size: 14px; color: var(--accent); }
-    .wind-arrow { display: inline-block; margin-right: 5px; color: var(--accent); font-size: 14px; }
-    .toast {
-      position: absolute;
-      z-index: 3;
-      top: 21%;
-      left: 50%;
-      transform: translate(-50%, -7px);
-      padding: 10px 15px;
-      border: 1px solid rgba(215, 237, 155, .4);
-      background: rgba(13, 18, 14, .86);
-      color: var(--accent);
-      font-size: 11px;
-      letter-spacing: .16em;
-      opacity: 0;
-      transition: opacity .16s, transform .16s;
-      pointer-events: none;
-      white-space: nowrap;
-    }
-    .toast.show { opacity: 1; transform: translate(-50%, 0); }
-    .toast.miss { color: var(--danger); border-color: rgba(237, 143, 120, .4); }
-
-    .side-panel { padding: 19px; display: flex; flex-direction: column; gap: 20px; }
-    .level-card {
-      padding: 17px;
-      border: 1px solid rgba(215, 237, 155, .2);
-      background: linear-gradient(135deg, rgba(215, 237, 155, .09), rgba(215, 237, 155, .015));
-    }
-    .eyebrow, .control-label, .stat-label {
-      color: var(--muted);
-      font-size: 9px;
-      letter-spacing: .15em;
-      text-transform: uppercase;
-    }
-    .level-number { display: flex; align-items: baseline; gap: 7px; margin: 8px 0 12px; }
-    .level-number strong { font-size: 42px; line-height: 1; font-weight: 500; letter-spacing: -.05em; }
-    .level-number span { color: var(--muted); font-size: 11px; }
-    .progress-track { height: 3px; background: rgba(255,255,255,.1); }
-    .progress-fill { width: 1%; height: 100%; background: var(--accent); transition: width .3s; }
-    .readout { justify-content: space-between; padding: 11px 0; border-bottom: 1px solid var(--line); }
-    .readout:last-child { border-bottom: 0; }
-    .readout strong { font-size: 13px; font-weight: 500; }
-    .readout .wind-value { color: var(--accent); }
-    .section { display: flex; flex-direction: column; gap: 11px; }
-    .control-label { justify-content: space-between; }
-    .scope-picker {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 7px;
-    }
-    .scope-card {
-      min-width: 0;
-      min-height: 80px;
-      padding: 6px 7px 5px;
-      border: 1px solid var(--line);
-      background: rgba(255,255,255,.025);
-      color: var(--muted);
-      cursor: pointer;
-      text-align: left;
-      transition: border-color .15s, background .15s;
-    }
-    .scope-card:hover { border-color: rgba(215,237,155,.4); }
-    .scope-card.active { border-color: var(--accent); background: rgba(215,237,155,.08); }
-    .scope-preview { display: block; width: 100%; height: auto; margin: 0 0 3px; }
-    .scope-card-footer { display: grid; gap: 2px; }
-    .scope-card-name { color: var(--ink); font-size: 8px; letter-spacing: .04em; line-height: 1.1; }
-    .scope-card-status { color: var(--muted); font-size: 7px; letter-spacing: .06em; text-transform: uppercase; }
-    .scope-card.active .scope-card-status { color: var(--accent); }
-    .color-options { gap: 8px; }
-    .color-swatch {
-      width: 22px;
-      height: 22px;
-      padding: 0;
-      border: 1px solid rgba(255,255,255,.24);
-      border-radius: 50%;
-      background: var(--swatch-color);
-      cursor: pointer;
-    }
-    .color-swatch[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .customizer { display: flex; flex-direction: column; gap: 12px; }
-    .customizer .control-label { margin-bottom: 1px; }
-    .slider-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 8px; }
-    .slider-row span { color: var(--muted); font-size: 8px; letter-spacing: .1em; }
-    .slider-row output { color: var(--ink); font-size: 9px; font-variant-numeric: tabular-nums; }
-    .slider-row input { grid-column: 1 / -1; width: 100%; height: 14px; margin: 0; accent-color: var(--accent); cursor: pointer; }
-    .equipped-scope {
-      display: grid;
-      grid-template-columns: 90px minmax(0, 1fr);
-      align-items: center;
-      gap: 12px;
-      padding: 8px 10px;
-      border: 1px solid var(--line);
-      background: rgba(255,255,255,.025);
-    }
-    .equipped-scope .scope-preview { width: 90px; }
-    .equipped-scope-info { display: grid; gap: 4px; }
-    .equipped-scope-info strong { color: var(--ink); font-size: 9px; letter-spacing: .08em; }
-    .equipped-scope-info span { color: var(--muted); font-size: 9px; }
-    .scope-open-button {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      min-height: 38px;
-      padding: 0 11px;
-      border: 1px solid var(--line);
-      background: rgba(255,255,255,.025);
-      color: var(--accent);
-      cursor: pointer;
-      font-size: 8px;
-      letter-spacing: .1em;
-    }
-    .scope-open-button:hover { border-color: var(--accent); background: rgba(215,237,155,.06); }
-    .ammo-dots { gap: 7px; }
-    .ammo-dot { width: 8px; height: 8px; border: 1px solid var(--accent-dark); border-radius: 50%; }
-    .ammo-dot.spent { border-color: rgba(255,255,255,.16); background: rgba(255,255,255,.06); }
-    .controls { gap: 8px; margin-top: auto; }
-    .fire-button, .zoom-button {
-      min-height: 45px;
-      border: 1px solid var(--accent);
-      cursor: pointer;
-      letter-spacing: .14em;
-      font-size: 10px;
-      font-weight: 700;
-      transition: transform .12s, background .15s;
-    }
-    .fire-button { flex: 1; background: var(--accent); color: #172011; }
-    .fire-button:hover { background: #e6f4bd; }
-    .fire-button:active, .zoom-button:active { transform: translateY(1px); }
-    .zoom-button { min-width: 67px; background: transparent; color: var(--accent); }
-    .zoom-button:hover { background: rgba(215,237,155,.08); }
-    button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-    .hint { margin: -7px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
-    .bottom-bar { min-height: 46px; color: var(--muted); font-size: 10px; letter-spacing: .09em; }
-    .bottom-stat { display: flex; align-items: center; gap: 9px; }
-    .bottom-stat strong { color: var(--ink); font-size: 13px; font-weight: 500; }
-    .keycap { padding: 3px 6px; border: 1px solid var(--line); color: var(--muted); font-size: 9px; }
-    .modal {
-      position: fixed;
-      inset: 0;
-      z-index: 10;
-      display: none;
-      place-items: center;
-      padding: 20px;
-      background: rgba(7, 10, 8, .76);
-      backdrop-filter: blur(7px);
-    }
-    .modal.open { display: grid; }
-    .modal-card { width: min(390px, 100%); padding: 30px; border: 1px solid var(--line); background: #171d17; text-align: center; }
-    .modal-card h2 { margin: 12px 0 8px; font-weight: 500; letter-spacing: .04em; }
-    .modal-card p { margin: 0 0 22px; color: var(--muted); font-size: 12px; line-height: 1.6; }
-    .scope-modal-card { width: min(760px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; padding: 23px; text-align: left; }
-    .scope-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
-    .scope-modal-head h2 { margin: 5px 0 0; font-size: 18px; }
-    .scope-modal-head p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
-    .scope-modal-close {
-      width: 32px;
-      height: 32px;
-      border: 1px solid var(--line);
-      background: transparent;
-      color: var(--ink);
-      cursor: pointer;
-      font-size: 18px;
-    }
-    .scope-workbench { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(210px, .7fr); gap: 20px; }
-    .scope-workbench .scope-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .scope-workbench .customizer { align-self: start; padding: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.02); }
-    .scope-workbench .scope-section { min-width: 0; }
-    .scope-workbench .scope-card-name { font-size: 9px; }
-    .scope-workbench .scope-card-status { font-size: 8px; }
-
-    body[data-skin="amber"] { --accent: #e1b475; --accent-dark: #a8844e; }
-    body[data-skin="ice"] { --accent: #9ed5dd; --accent-dark: #6b9fa7; }
-
-    @media (max-width: 860px) {
-      .app { gap: 12px; padding-top: 14px; }
-      .game-layout { grid-template-columns: 1fr; min-height: 0; }
-      .viewport { min-height: min(58vh, 500px); }
-      .side-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px; }
-      .side-panel > .level-card { grid-row: span 2; }
-      .side-panel > .readouts { align-self: center; }
-      .side-panel > .section, .side-panel > .scope-section, .side-panel > .customizer { grid-column: 1 / -1; }
-      .side-panel > .controls { grid-column: 1 / -1; }
-      .side-panel > .hint { grid-column: 1 / -1; }
-      .controls { margin-top: 0; }
-    }
-    @media (max-width: 520px) {
-      .brand-mark { width: 32px; height: 32px; }
-      .brand h1 { font-size: 14px; }
-      .brand p, .top-actions .status-copy { display: none; }
-      .range-heading { padding: 0 11px; font-size: 9px; }
-      .viewport { min-height: 54vh; }
-      .hud-left { left: 20px; top: 20px; }
-      .hud-right { right: 20px; top: 20px; }
-      .hud-bottom { right: 20px; bottom: 20px; }
-      .side-panel { grid-template-columns: 1fr; }
-      .side-panel > .level-card, .side-panel > .section, .side-panel > .scope-section, .side-panel > .customizer, .side-panel > .controls, .side-panel > .hint { grid-column: auto; grid-row: auto; }
-      .side-panel > .readouts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
-      .bottom-bar { gap: 8px; font-size: 8px; }
-      .bottom-stat { gap: 5px; }
-      .bottom-stat strong { font-size: 11px; }
-      .bottom-bar .keycap { display: none; }
-    }
-    @media (max-width: 620px) {
-      .scope-modal-card { padding: 17px; }
-      .scope-workbench { grid-template-columns: 1fr; gap: 16px; }
-      .scope-workbench .customizer { padding: 11px; }
-    }
-  </style>
-</head>
-<body data-skin="classic">
-  <main class="app">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">⌖</div>
-        <div>
-          <h1>DEADEYE</h1>
-          <p>LONG RANGE TRAINING</p>
-        </div>
-      </div>
-      <div class="top-actions"><span class="live-dot"></span><span class="status-copy">RANGE LIVE</span><span>•</span><span>SOLO DRILL</span></div>
-    </header>
-
-    <section class="game-layout" aria-label="Sniper training game">
-      <section class="range-panel">
-        <div class="range-heading">
-          <span><strong>FIELD 07</strong> <span class="range-name">/ HIGH DESERT</span></span>
-          <span id="zoomReadout">OPTIC 1.0×</span>
-        </div>
-        <div class="viewport" id="viewport" aria-label="Aiming range. Move your pointer to aim and click to fire.">
-          <canvas id="scene" aria-hidden="true"></canvas>
-          <div class="lens-shade"></div>
-          <div class="scope-rim"></div>
-          <div class="hud hud-left">WIND VECTOR <span class="hud-value"><span id="windArrow" class="wind-arrow">→</span><span id="windHud">4.2 m/s</span></span></div>
-          <div class="hud hud-right">RANGE <span id="distanceHud" class="hud-value">320 m</span></div>
-          <div class="hud hud-bottom">BALLISTIC SOLUTION <span id="solutionHud" class="hud-value">DRIFT 0.1 m · DROP 0.0 m</span></div>
-          <div class="toast" id="toast" role="status" aria-live="polite"></div>
-        </div>
-        <div class="range-heading">
-          <span id="targetStatus">TRAINING DUMMY — ACQUIRE TARGET</span>
-          <span>VITAL ZONE <strong>ONLY CRITICAL</strong></span>
-        </div>
+          <div class="control-stack">
+            <button class="fire-button" id="fireButton"><span>FIRE ROUND</span><b aria-hidden="true">↗</b></button>
+            <button class="zoom-button" id="zoomButton" aria-label="Change optic zoom">1.0× <span>CHANGE MAGNIFICATION</span></button>
+          </div>
+          <p class="controls-hint"><span class="keycap">SPACE</span> FIRE <i></i> DRAG INSIDE THE LENS TO PAN</p>
+        </aside>
       </section>
 
-      <aside class="side-panel">
-        <div class="level-card">
-          <div class="eyebrow">MISSION PROGRESS</div>
-          <div class="level-number"><strong id="levelValue">01</strong><span>/ 100</span></div>
-          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-        </div>
+      <footer class="bottom-bar">
+        <div><span>CRITICAL HITS</span><strong id="critCount">00</strong></div>
+        <div><span>TARGETS HIT</span><strong id="hitCount">00</strong></div>
+        <div><span>SESSION SCORE</span><strong id="scoreValue">00000</strong></div>
+        <div class="footer-end"><span>DEADEYE</span><i></i><span>OPTICS SYSTEMS / 3.0</span></div>
+      </footer>
+    </main>
 
-        <div class="readouts">
-          <div class="readout"><span class="stat-label">Distance</span><strong id="distanceValue">320 m</strong></div>
-          <div class="readout"><span class="stat-label">Wind</span><strong class="wind-value" id="windValue">4.2 m/s</strong></div>
-          <div class="readout"><span class="stat-label">Rounds</span><span class="ammo-dots" id="ammoDots" aria-label="3 rounds remaining"></span></div>
-          <div class="readout"><span class="stat-label">Accuracy</span><strong id="accuracyValue">—</strong></div>
-        </div>
-
-        <div class="section">
-          <div class="control-label"><span>EQUIPPED OPTIC</span><span>6 DESIGNS</span></div>
-          <div class="equipped-scope">
-            <canvas class="scope-preview" id="equippedPreview" width="160" height="64" aria-hidden="true"></canvas>
-            <div class="equipped-scope-info">
-              <strong id="equippedScopeName">CLASSIC MILITARY</strong>
-              <span>Custom reticle profile</span>
+    <div class="modal equipment-modal" id="scopeModal" role="dialog" aria-modal="true" aria-labelledby="scopeModalTitle">
+      <section class="equipment-panel">
+        <header class="equipment-header">
+          <div class="equipment-title">
+            <span class="eyebrow">ARMOURY / OPTICAL SYSTEMS</span>
+            <h1 id="scopeModalTitle">OPTIC WORKBENCH</h1>
+            <p>Configure reticle geometry and illumination. Changes are applied live.</p>
+          </div>
+          <button class="close-button" id="closeScopePicker" aria-label="Close optic workbench">×</button>
+        </header>
+        <div class="equipment-meta"><span>AVAILABLE OPTICS <b>06</b></span><span>PROFILE <b id="customizingScope">CLASSIC MILITARY</b></span></div>
+        <div class="equipment-content">
+          <div class="optic-library">
+            <div class="library-heading"><span>SELECT RETICLE PROFILE</span><span>ALL OPTICS UNLOCKED</span></div>
+            <div class="scope-picker" id="scopePicker" role="group" aria-label="Select an optic"></div>
+          </div>
+          <aside class="tuning-panel" aria-label="Reticle configuration">
+            <div class="tuning-heading"><span class="eyebrow">LIVE CONFIGURATION</span><strong id="tuningScopeName">CLASSIC MILITARY</strong></div>
+            <div class="tune-group">
+              <div class="tune-label"><span>RETICLE ILLUMINATION</span><small>COLOR</small></div>
+              <div class="color-options" id="reticleColors" role="group" aria-label="Reticle color">
+                <button class="color-swatch" style="--swatch-color:#d7ed9b" data-color="#d7ed9b" aria-label="Phosphor green" aria-pressed="true"></button>
+                <button class="color-swatch" style="--swatch-color:#f0bf74" data-color="#f0bf74" aria-label="Amber" aria-pressed="false"></button>
+                <button class="color-swatch" style="--swatch-color:#9ed5dd" data-color="#9ed5dd" aria-label="Ice blue" aria-pressed="false"></button>
+                <button class="color-swatch" style="--swatch-color:#ed8f78" data-color="#ed8f78" aria-label="Signal red" aria-pressed="false"></button>
+                <button class="color-swatch" style="--swatch-color:#f0f3e8" data-color="#f0f3e8" aria-label="Warm white" aria-pressed="false"></button>
+              </div>
             </div>
-          </div>
-          <button class="scope-open-button" id="openScopePicker">SCOPE SELECTION &amp; CUSTOMIZATION <span aria-hidden="true">↗</span></button>
+            <label class="slider-row" for="brightnessControl">
+              <span>BRIGHTNESS <output id="brightnessOutput" for="brightnessControl">90%</output></span>
+              <input id="brightnessControl" type="range" min="25" max="100" step="1" value="90">
+            </label>
+            <label class="slider-row" for="thicknessControl">
+              <span>LINE WEIGHT <output id="thicknessOutput" for="thicknessControl">1.0×</output></span>
+              <input id="thicknessControl" type="range" min="6" max="18" step="1" value="10">
+            </label>
+            <label class="slider-row" for="sizeControl">
+              <span>RETICLE SCALE <output id="sizeOutput" for="sizeControl">1.00×</output></span>
+              <input id="sizeControl" type="range" min="70" max="140" step="1" value="100">
+            </label>
+            <div class="tuning-foot"><span>PROFILE SETTINGS ARE SAVED PER OPTIC</span><i></i></div>
+          </aside>
         </div>
-
-        <div class="controls">
-          <button class="fire-button" id="fireButton">FIRE <span aria-hidden="true">↗</span></button>
-          <button class="zoom-button" id="zoomButton" aria-label="Change optic zoom">1.0×</button>
-        </div>
-        <p class="hint">Aim with your pointer. Compensate for wind drift and bullet drop, then fire. Click a vital zone for a critical hit.</p>
-      </aside>
-    </section>
-
-    <footer class="bottom-bar">
-      <div class="bottom-stat"><span>CRITICALS</span><strong id="critCount">00</strong></div>
-      <div class="bottom-stat"><span>TARGETS HIT</span><strong id="hitCount">00</strong></div>
-      <div class="bottom-stat"><span>SCORE</span><strong id="scoreValue">00000</strong></div>
-      <div class="bottom-stat"><span class="keycap">SPACE</span><span>FIRE</span></div>
-    </footer>
-  </main>
-
-  <div class="modal" id="scopeModal" role="dialog" aria-modal="true" aria-labelledby="scopeModalTitle">
-    <div class="modal-card scope-modal-card">
-      <div class="scope-modal-head">
-        <div>
-          <div class="eyebrow">OPTIC WORKBENCH</div>
-          <h2 id="scopeModalTitle">Scope selection</h2>
-          <p>Equip a reticle and tune its appearance. Changes apply immediately.</p>
-        </div>
-        <button class="scope-modal-close" id="closeScopePicker" aria-label="Close scope selection">×</button>
-      </div>
-      <div class="scope-workbench">
-        <div class="section scope-section">
-          <div class="control-label"><span>AVAILABLE DESIGNS</span><span>6 UNLOCKED</span></div>
-          <div class="scope-picker" id="scopePicker" role="group" aria-label="Choose a scope design">
-            <button class="scope-card active" data-scope="classic" aria-pressed="true">
-              <canvas class="scope-preview" data-preview="classic" width="160" height="64" aria-hidden="true"></canvas>
-              <span class="scope-card-footer"><span class="scope-card-name">Classic Military</span><span class="scope-card-status">Equipped</span></span>
-            </button>
-            <button class="scope-card" data-scope="tactical" aria-pressed="false">
-              <canvas class="scope-preview" data-preview="tactical" width="160" height="64" aria-hidden="true"></canvas>
-              <span class="scope-card-footer"><span class="scope-card-name">Modern Tactical</span><span class="scope-card-status">Select</span></span>
-            </button>
-            <button class="scope-card" data-scope="mildot" aria-pressed="false">
-              <canvas class="scope-preview" data-preview="mildot" width="160" height="64" aria-hidden="true"></canvas>
-              <span class="scope-card-footer"><span class="scope-card-name">Mil-Dot</span><span class="scope-card-status">Select</span></span>
-            </button>
-            <button class="scope-card" data-scope="duplex" aria-pressed="false">
-              <canvas class="scope-preview" data-preview="duplex" width="160" height="64" aria-hidden="true"></canvas>
-              <span class="scope-card-footer"><span class="scope-card-name">Hunting Duplex</span><span class="scope-card-status">Select</span></span>
-            </button>
-            <button class="scope-card" data-scope="precision" aria-pressed="false">
-              <canvas class="scope-preview" data-preview="precision" width="160" height="64" aria-hidden="true"></canvas>
-              <span class="scope-card-footer"><span class="scope-card-name">Precision Competition</span><span class="scope-card-status">Select</span></span>
-            </button>
-            <button class="scope-card" data-scope="digital" aria-pressed="false">
-              <canvas class="scope-preview" data-preview="digital" width="160" height="64" aria-hidden="true"></canvas>
-              <span class="scope-card-footer"><span class="scope-card-name">Digital Tactical</span><span class="scope-card-status">Select</span></span>
-            </button>
-          </div>
-        </div>
-        <div class="customizer" aria-label="Reticle customization">
-          <div class="control-label"><span>RETICLE CUSTOMIZATION</span><span id="customizingScope">CLASSIC</span></div>
-          <div class="color-options" id="reticleColors" role="group" aria-label="Reticle color">
-            <button class="color-swatch" style="--swatch-color:#d7ed9b" data-color="#d7ed9b" aria-label="Phosphor green" aria-pressed="true"></button>
-            <button class="color-swatch" style="--swatch-color:#f0bf74" data-color="#f0bf74" aria-label="Amber" aria-pressed="false"></button>
-            <button class="color-swatch" style="--swatch-color:#9ed5dd" data-color="#9ed5dd" aria-label="Ice blue" aria-pressed="false"></button>
-            <button class="color-swatch" style="--swatch-color:#ed8f78" data-color="#ed8f78" aria-label="Signal red" aria-pressed="false"></button>
-            <button class="color-swatch" style="--swatch-color:#f0f3e8" data-color="#f0f3e8" aria-label="Warm white" aria-pressed="false"></button>
-          </div>
-          <label class="slider-row" for="brightnessControl">
-            <span>BRIGHTNESS</span><output id="brightnessOutput" for="brightnessControl">90%</output>
-            <input id="brightnessControl" type="range" min="25" max="100" step="1" value="90">
-          </label>
-          <label class="slider-row" for="thicknessControl">
-            <span>LINE THICKNESS</span><output id="thicknessOutput" for="thicknessControl">1.0×</output>
-            <input id="thicknessControl" type="range" min="6" max="18" step="1" value="10">
-          </label>
-          <label class="slider-row" for="sizeControl">
-            <span>RETICLE SIZE</span><output id="sizeOutput" for="sizeControl">1.00×</output>
-            <input id="sizeControl" type="range" min="70" max="140" step="1" value="100">
-          </label>
-        </div>
-      </div>
+        <footer class="equipment-footer">
+          <span>CLICK AN OPTIC TO EQUIP <i></i> TUNE TO YOUR PREFERENCE</span>
+          <button id="closeWorkbenchFooter">DONE <b>↗</b></button>
+        </footer>
+      </section>
     </div>
-  </div>
 
-  <div class="modal" id="endModal" role="dialog" aria-modal="true" aria-labelledby="endTitle">
-    <div class="modal-card">
-      <div class="brand-mark" style="margin: 0 auto" aria-hidden="true">⌖</div>
-      <h2 id="endTitle">RANGE COMPLETE</h2>
-      <p>You cleared all 100 levels. Your final score and critical hits are ready for another run.</p>
-      <button class="fire-button" id="restartButton">RUN IT AGAIN</button>
+    <div class="modal completion-modal" id="endModal" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+      <section class="completion-card">
+        <span class="completion-icon" aria-hidden="true">◎</span>
+        <span class="eyebrow">QUALIFICATION COMPLETE</span>
+        <h2 id="endTitle">RANGE CLEARED</h2>
+        <p>All 100 levels completed. Review your session metrics or return to the range.</p>
+        <div class="completion-stats"><span>FINAL SCORE <b id="finalScore">00000</b></span><span>CRITICALS <b id="finalCriticals">00</b></span></div>
+        <button class="fire-button" id="restartButton">NEW TRAINING RUN <b>↗</b></button>
+      </section>
     </div>
-  </div>
-
-  <script>
-    (() => {
-      const canvas = document.getElementById("scene");
-      const ctx = canvas.getContext("2d");
-      const viewport = document.getElementById("viewport");
-      const levelEl = document.getElementById("levelValue");
-      const distanceValue = document.getElementById("distanceValue");
-      const windValue = document.getElementById("windValue");
-      const distanceHud = document.getElementById("distanceHud");
-      const windHud = document.getElementById("windHud");
-      const windArrow = document.getElementById("windArrow");
-      const solutionHud = document.getElementById("solutionHud");
-      const ammoDots = document.getElementById("ammoDots");
-      const accuracyValue = document.getElementById("accuracyValue");
-      const targetStatus = document.getElementById("targetStatus");
-      const toast = document.getElementById("toast");
-      const fireButton = document.getElementById("fireButton");
-      const zoomButton = document.getElementById("zoomButton");
-      const zoomReadout = document.getElementById("zoomReadout");
-      const endModal = document.getElementById("endModal");
-      const scopeModal = document.getElementById("scopeModal");
-      const equippedScopeName = document.getElementById("equippedScopeName");
-      const brightnessControl = document.getElementById("brightnessControl");
-      const thicknessControl = document.getElementById("thicknessControl");
-      const sizeControl = document.getElementById("sizeControl");
-      const brightnessOutput = document.getElementById("brightnessOutput");
-      const thicknessOutput = document.getElementById("thicknessOutput");
-      const sizeOutput = document.getElementById("sizeOutput");
-      const customizingScope = document.getElementById("customizingScope");
-
-      const scopeDesigns = {
-        classic: { name: "Classic Military", theme: "classic", color: "#d7ed9b", brightness: .9, thickness: 1, size: 1 },
-        tactical: { name: "Modern Tactical", theme: "ice", color: "#9ed5dd", brightness: .9, thickness: 1, size: 1 },
-        mildot: { name: "Mil-Dot", theme: "classic", color: "#d7ed9b", brightness: .86, thickness: 1, size: 1 },
-        duplex: { name: "Hunting Duplex", theme: "amber", color: "#f0bf74", brightness: .9, thickness: 1, size: 1 },
-        precision: { name: "Precision Competition", theme: "ice", color: "#f0f3e8", brightness: .82, thickness: .8, size: .9 },
-        digital: { name: "Digital Tactical", theme: "ice", color: "#9ed5dd", brightness: .88, thickness: 1, size: 1 }
-      };
-      const scopeSettings = Object.keys(scopeDesigns).reduce((settings, id) => {
-        const { color, brightness, thickness, size } = scopeDesigns[id];
-        settings[id] = { color, brightness, thickness, size };
-        return settings;
-      }, {});
-
-      const state = {
-        level: 1, score: 0, hits: 0, criticals: 0, shots: 0,
-        ammo: 3, wind: 0, windDirection: 1, distance: 0, zoom: 1,
-        pointer: { x: 0, y: 0 }, pointerActive: false, target: { x: 0, y: 0 },
-        toastTimer: 0, scopeId: "classic", complete: false, transitioning: false
-      };
-
-      const width = () => viewport.clientWidth;
-      const height = () => viewport.clientHeight;
-      const rand = (min, max) => min + Math.random() * (max - min);
-      const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-
-      function setLevel() {
-        state.distance = Math.round(260 + state.level * 58 + Math.pow(state.level, 1.35) * 4);
-        state.wind = Math.round((1.2 + state.level * .075 + rand(0, 2.2)) * 10) / 10;
-        state.windDirection = Math.random() < .5 ? -1 : 1;
-        state.target.x = width() * rand(.43, .58);
-        state.target.y = height() * rand(.43, .53);
-        state.ammo = 3;
-        state.transitioning = false;
-        levelEl.textContent = String(state.level).padStart(2, "0");
-        distanceValue.textContent = state.distance.toLocaleString() + " m";
-        distanceHud.textContent = state.distance.toLocaleString() + " m";
-        windValue.textContent = state.wind.toFixed(1) + " m/s";
-        windHud.textContent = state.wind.toFixed(1) + " m/s";
-        windArrow.textContent = state.windDirection > 0 ? "→" : "←";
-        document.getElementById("progressFill").style.width = (state.level / 100 * 100) + "%";
-        targetStatus.textContent = "TRAINING DUMMY — ACQUIRE TARGET";
-        updateAmmo();
-        updateBallistics();
-      }
-
-      function targetMetrics() {
-        const h = height();
-        const distanceScale = Math.min(1, 900 / state.distance);
-        const targetHeight = clamp(h * .34 * distanceScale * state.zoom, 42, h * .72);
-        return { x: state.target.x, y: state.target.y, h: targetHeight, w: targetHeight * .47 };
-      }
-
-      function ballistics() {
-        const target = targetMetrics();
-        const rangeKm = state.distance / 1000;
-        const driftMeters = state.wind * rangeKm * .025;
-        const dropMeters = rangeKm * rangeKm * .03;
-        const pixelsPerMeter = target.h / 1.8;
-        return {
-          driftMeters,
-          dropMeters,
-          x: state.windDirection * driftMeters * pixelsPerMeter,
-          y: dropMeters * pixelsPerMeter
-        };
-      }
-
-      function updateBallistics() {
-        const values = ballistics();
-        solutionHud.textContent = "DRIFT " + values.driftMeters.toFixed(2) + " m · DROP " + values.dropMeters.toFixed(2) + " m";
-      }
-
-      function updateAmmo() {
-        ammoDots.innerHTML = "";
-        for (let i = 0; i < 3; i++) {
-          const dot = document.createElement("span");
-          dot.className = "ammo-dot" + (i >= state.ammo ? " spent" : "");
-          dot.setAttribute("aria-hidden", "true");
-          ammoDots.appendChild(dot);
-        }
-        ammoDots.setAttribute("aria-label", state.ammo + " rounds remaining");
-      }
-
-      function showToast(message, miss) {
-        toast.textContent = message;
-        toast.classList.toggle("miss", Boolean(miss));
-        toast.classList.add("show");
-        window.clearTimeout(state.toastTimer);
-        state.toastTimer = window.setTimeout(() => toast.classList.remove("show"), 1300);
-      }
-
-      function updateScoreboard() {
-        document.getElementById("critCount").textContent = String(state.criticals).padStart(2, "0");
-        document.getElementById("hitCount").textContent = String(state.hits).padStart(2, "0");
-        document.getElementById("scoreValue").textContent = String(state.score).padStart(5, "0");
-        accuracyValue.textContent = state.shots ? Math.round((state.hits / state.shots) * 100) + "%" : "—";
-      }
-
-      function fire() {
-        if (state.complete || state.transitioning || scopeModal.classList.contains("open") || endModal.classList.contains("open")) return;
-        if (state.ammo <= 0) {
-          showToast("NO ROUNDS — REPOSITIONING", true);
-          setLevel();
-          return;
-        }
-
-        state.ammo--;
-        state.shots++;
-        const target = targetMetrics();
-        const correction = ballistics();
-        const aimX = state.pointerActive ? state.pointer.x : width() / 2;
-        const aimY = state.pointerActive ? state.pointer.y : height() / 2;
-        const impactX = aimX + correction.x;
-        const impactY = aimY + correction.y;
-        const dx = impactX - target.x;
-        const dy = impactY - target.y;
-        const vitalDistance = Math.hypot(dx, dy - target.h * .13);
-        const vitalRadius = target.h * .075;
-        const bodyHit = Math.abs(dx) < target.w * .5 && Math.abs(dy) < target.h * .5;
-
-        if (vitalDistance <= vitalRadius) {
-          state.hits++;
-          state.criticals++;
-          state.score += 1000 + state.level * 25;
-          targetStatus.textContent = "VITAL HIT — CRITICAL";
-          showToast("VITAL HIT  /  CRITICAL +" + (1000 + state.level * 25), false);
-          updateAmmo();
-          updateScoreboard();
-          advanceLevel();
-        } else if (bodyHit) {
-          state.hits++;
-          state.score += 250 + state.level * 5;
-          targetStatus.textContent = "BODY HIT — NON-CRITICAL";
-          showToast("BODY HIT  /  NON-CRITICAL", false);
-          updateAmmo();
-          updateScoreboard();
-          advanceLevel();
-        } else {
-          targetStatus.textContent = "MISS — ADJUST FOR WIND & DROP";
-          showToast(state.ammo === 0 ? "MISS — LAST ROUND" : "MISS — ADJUST YOUR HOLD", true);
-          updateAmmo();
-          updateScoreboard();
-          if (state.ammo === 0) {
-            state.transitioning = true;
-            window.setTimeout(() => {
-              if (!state.complete) {
-                showToast("TARGET RESET — TRY AGAIN", true);
-                setLevel();
-              }
-            }, 850);
-          }
-        }
-      }
-
-      function advanceLevel() {
-        state.transitioning = true;
-        if (state.level >= 100) {
-          state.complete = true;
-          window.setTimeout(() => endModal.classList.add("open"), 650);
-          return;
-        }
-        state.level++;
-        window.setTimeout(setLevel, 450);
-      }
-
-      function drawBackground(w, h) {
-        const sky = ctx.createLinearGradient(0, 0, 0, h);
-        sky.addColorStop(0, "#758374");
-        sky.addColorStop(.52, "#b2aa87");
-        sky.addColorStop(1, "#77765c");
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, w, h);
-
-        const sun = ctx.createRadialGradient(w * .77, h * .18, 2, w * .77, h * .18, h * .38);
-        sun.addColorStop(0, "rgba(242, 218, 164, .42)");
-        sun.addColorStop(1, "rgba(242, 218, 164, 0)");
-        ctx.fillStyle = sun;
-        ctx.fillRect(0, 0, w, h * .7);
-
-        ctx.fillStyle = "#81836c";
-        ctx.beginPath();
-        ctx.moveTo(0, h * .53);
-        ctx.lineTo(w * .13, h * .42);
-        ctx.lineTo(w * .28, h * .51);
-        ctx.lineTo(w * .46, h * .39);
-        ctx.lineTo(w * .66, h * .52);
-        ctx.lineTo(w * .84, h * .43);
-        ctx.lineTo(w, h * .49);
-        ctx.lineTo(w, h);
-        ctx.lineTo(0, h);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.fillStyle = "#626a54";
-        ctx.beginPath();
-        ctx.moveTo(0, h * .67);
-        ctx.lineTo(w * .18, h * .57);
-        ctx.lineTo(w * .34, h * .68);
-        ctx.lineTo(w * .53, h * .55);
-        ctx.lineTo(w * .73, h * .67);
-        ctx.lineTo(w * .9, h * .57);
-        ctx.lineTo(w, h * .63);
-        ctx.lineTo(w, h);
-        ctx.lineTo(0, h);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.fillStyle = "#474f3e";
-        ctx.beginPath();
-        ctx.moveTo(0, h * .76);
-        ctx.quadraticCurveTo(w * .3, h * .68, w * .56, h * .76);
-        ctx.quadraticCurveTo(w * .82, h * .68, w, h * .74);
-        ctx.lineTo(w, h);
-        ctx.lineTo(0, h);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.fillStyle = "rgba(215, 207, 165, .16)";
-        for (let i = 0; i < 18; i++) {
-          const x = (i * 197 + 41) % w;
-          const y = h * (.76 + (i % 5) * .045);
-          ctx.fillRect(x, y, 2, 2);
-        }
-      }
-
-      function drawTarget() {
-        const target = targetMetrics();
-        const s = target.h / 200;
-        const x = target.x;
-        const y = target.y;
-
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.scale(s, s);
-        ctx.fillStyle = "rgba(15, 20, 15, .24)";
-        ctx.beginPath();
-        ctx.ellipse(0, 96, 59, 9, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = "#333a31";
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.moveTo(-25, 70); ctx.lineTo(-34, 178);
-        ctx.moveTo(25, 70); ctx.lineTo(34, 178);
-        ctx.stroke();
-        ctx.fillStyle = "#384136";
-        ctx.fillRect(-42, 174, 18, 6);
-        ctx.fillRect(24, 174, 18, 6);
-
-        const armor = ctx.createLinearGradient(-48, -30, 48, 80);
-        armor.addColorStop(0, "#b8b49b");
-        armor.addColorStop(.5, "#898d78");
-        armor.addColorStop(1, "#575f50");
-        ctx.fillStyle = armor;
-        ctx.beginPath();
-        ctx.moveTo(-26, -42); ctx.lineTo(26, -42); ctx.lineTo(43, -21);
-        ctx.lineTo(35, 72); ctx.lineTo(24, 83); ctx.lineTo(-24, 83);
-        ctx.lineTo(-35, 72); ctx.lineTo(-43, -21); ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = "rgba(24, 30, 24, .65)";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        ctx.strokeStyle = "#686e5b";
-        ctx.lineWidth = 14;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(-35, -25); ctx.lineTo(-51, 35);
-        ctx.moveTo(35, -25); ctx.lineTo(51, 35);
-        ctx.stroke();
-        ctx.fillStyle = "#8b8e79";
-        ctx.beginPath();
-        ctx.arc(0, -63, 23, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = "#3e463b";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = "#4a5346";
-        ctx.fillRect(-19, -72, 38, 9);
-
-        ctx.fillStyle = "rgba(16, 23, 17, .24)";
-        ctx.fillRect(-8, -31, 16, 96);
-        ctx.fillStyle = "#d7ed9b";
-        ctx.globalAlpha = .9;
-        ctx.beginPath();
-        ctx.arc(0, 26, 15, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#b84d39";
-        ctx.beginPath();
-        ctx.arc(0, 26, 9, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#f3d9ae";
-        ctx.beginPath();
-        ctx.arc(0, 26, 3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-        ctx.strokeStyle = "rgba(247, 235, 190, .8)";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(0, 26, 20, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      function reticleLine(context, x1, y1, x2, y2, thickness) {
-        context.lineWidth = thickness;
-        context.beginPath();
-        context.moveTo(x1, y1);
-        context.lineTo(x2, y2);
-        context.stroke();
-      }
-
-      function reticleDot(context, x, y, radius) {
-        context.beginPath();
-        context.arc(x, y, radius, 0, Math.PI * 2);
-        context.fill();
-      }
-
-      function renderReticle(context, designId, x, y, scale, settings) {
-        context.save();
-        context.translate(x, y);
-        context.scale(scale, scale);
-        context.strokeStyle = settings.color;
-        context.fillStyle = settings.color;
-        context.globalAlpha = settings.brightness;
-        context.lineCap = "butt";
-        context.lineJoin = "miter";
-        const thin = settings.thickness;
-        const fine = .65 * thin;
-        const medium = 1.15 * thin;
-
-        if (designId === "classic") {
-          reticleLine(context, -44, 0, -7, 0, fine);
-          reticleLine(context, 7, 0, 44, 0, fine);
-          reticleLine(context, 0, -44, 0, -7, fine);
-          reticleLine(context, 0, 7, 0, 44, fine);
-          reticleDot(context, 0, 0, 1.2 * thin);
-          [-32, -24, 24, 32].forEach(tick => {
-            reticleLine(context, tick, -2, tick, 2, fine);
-            reticleLine(context, -2, tick, 2, tick, fine);
-          });
-          [-18, -27, -36].forEach(tick => reticleLine(context, -2.5, tick, 2.5, tick, fine));
-          context.beginPath();
-          context.arc(0, 0, 4, 0, Math.PI * 2);
-          context.lineWidth = fine;
-          context.stroke();
-        } else if (designId === "tactical") {
-          [-48, 48].forEach(sign => {
-            reticleLine(context, sign * 0.18, 0, sign, 0, fine);
-            reticleLine(context, 0, sign * 0.18, 0, sign, fine);
-            for (let distance = 10; distance <= 42; distance += 5) {
-              const major = distance % 10 === 0;
-              const mark = major ? 5 : 2.5;
-              reticleLine(context, sign * distance, -mark, sign * distance, mark, major ? medium : fine);
-              reticleLine(context, -mark, sign * distance, mark, sign * distance, major ? medium : fine);
-            }
-          });
-          reticleLine(context, -7, 0, -3, 0, medium);
-          reticleLine(context, 3, 0, 7, 0, medium);
-          reticleLine(context, 0, -7, 0, -3, medium);
-          reticleLine(context, 0, 3, 0, 7, medium);
-          context.beginPath();
-          context.moveTo(0, -3.2); context.lineTo(3.2, 0);
-          context.lineTo(0, 3.2); context.lineTo(-3.2, 0); context.closePath();
-          context.lineWidth = fine;
-          context.stroke();
-          [-22, 22].forEach(sign => {
-            reticleLine(context, sign, 8, sign + Math.sign(sign) * 4, 12, fine);
-            reticleLine(context, sign, -8, sign + Math.sign(sign) * 4, -12, fine);
-          });
-        } else if (designId === "mildot") {
-          reticleLine(context, -46, 0, -4, 0, fine);
-          reticleLine(context, 4, 0, 46, 0, fine);
-          reticleLine(context, 0, -46, 0, -4, fine);
-          reticleLine(context, 0, 4, 0, 46, fine);
-          for (let distance = 8; distance <= 40; distance += 8) {
-            [-1, 1].forEach(sign => {
-              reticleDot(context, sign * distance, 0, 1.35 * thin);
-              reticleDot(context, 0, sign * distance, 1.35 * thin);
-            });
-          }
-          reticleDot(context, 0, 0, .8 * thin);
-        } else if (designId === "duplex") {
-          [-1, 1].forEach(sign => {
-            reticleLine(context, sign * 50, 0, sign * 19, 0, 3.7 * thin);
-            reticleLine(context, sign * 19, 0, sign * 8, 0, 1.8 * thin);
-            reticleLine(context, sign * 8, 0, sign * 2, 0, fine);
-            reticleLine(context, 0, sign * 50, 0, sign * 19, 3.7 * thin);
-            reticleLine(context, 0, sign * 19, 0, sign * 8, 1.8 * thin);
-            reticleLine(context, 0, sign * 8, 0, sign * 2, fine);
-          });
-          reticleDot(context, 0, 0, .85 * thin);
-        } else if (designId === "precision") {
-          reticleLine(context, -40, 0, -3, 0, fine);
-          reticleLine(context, 3, 0, 40, 0, fine);
-          reticleLine(context, 0, -40, 0, -3, fine);
-          reticleLine(context, 0, 3, 0, 40, fine);
-          for (let distance = 8; distance <= 32; distance += 8) {
-            const mark = distance === 16 ? 3 : 1.8;
-            reticleLine(context, distance, -mark, distance, mark, fine);
-            reticleLine(context, -distance, -mark, -distance, mark, fine);
-            reticleLine(context, -mark, distance, mark, distance, fine);
-            reticleLine(context, -mark, -distance, mark, -distance, fine);
-          }
-          context.beginPath();
-          context.arc(0, 0, 6, 0, Math.PI * 2);
-          context.lineWidth = fine;
-          context.stroke();
-          reticleDot(context, 0, 0, .8 * thin);
-        } else if (designId === "digital") {
-          context.setLineDash([8, 4]);
-          context.beginPath();
-          context.arc(0, 0, 23, 0, Math.PI * 2);
-          context.lineWidth = fine;
-          context.stroke();
-          context.setLineDash([]);
-          [-1, 1].forEach(sign => {
-            reticleLine(context, sign * 43, -13, sign * 43, 13, medium);
-            reticleLine(context, sign * 43, -13, sign * 34, -13, medium);
-            reticleLine(context, sign * 43, 13, sign * 34, 13, medium);
-            reticleLine(context, -13, sign * 43, 13, sign * 43, medium);
-            reticleLine(context, -13, sign * 43, -13, sign * 34, medium);
-            reticleLine(context, 13, sign * 43, 13, sign * 34, medium);
-          });
-          reticleLine(context, -31, 0, -7, 0, fine);
-          reticleLine(context, 7, 0, 31, 0, fine);
-          reticleLine(context, 0, -31, 0, -7, fine);
-          reticleLine(context, 0, 7, 0, 31, fine);
-          context.beginPath();
-          context.moveTo(0, -5); context.lineTo(5, 0);
-          context.lineTo(0, 5); context.lineTo(-5, 0); context.closePath();
-          context.lineWidth = medium;
-          context.stroke();
-          reticleDot(context, 0, 0, 1.1 * thin);
-        }
-        context.restore();
-      }
-
-      function drawReticle() {
-        const x = state.pointerActive ? state.pointer.x : width() / 2;
-        const y = state.pointerActive ? state.pointer.y : height() / 2;
-        const settings = scopeSettings[state.scopeId];
-        const zoomScale = 1 + (state.zoom - 1) * .08;
-        renderReticle(ctx, state.scopeId, x, y, settings.size * zoomScale, settings);
-      }
-
-      function drawScopePreviews() {
-        document.querySelectorAll(".scope-preview[data-preview]").forEach(preview => {
-          const previewContext = preview.getContext("2d");
-          previewContext.clearRect(0, 0, preview.width, preview.height);
-          const designId = preview.dataset.preview;
-          renderReticle(previewContext, designId, preview.width / 2, preview.height / 2, .62, scopeSettings[designId]);
-        });
-        const equippedPreview = document.getElementById("equippedPreview");
-        const previewContext = equippedPreview.getContext("2d");
-        previewContext.clearRect(0, 0, equippedPreview.width, equippedPreview.height);
-        renderReticle(previewContext, state.scopeId, equippedPreview.width / 2, equippedPreview.height / 2, .62, scopeSettings[state.scopeId]);
-      }
-
-      function updateScopeControls() {
-        const settings = scopeSettings[state.scopeId];
-        const definition = scopeDesigns[state.scopeId];
-        document.body.dataset.skin = definition.theme;
-        customizingScope.textContent = definition.name.toUpperCase();
-        equippedScopeName.textContent = definition.name.toUpperCase();
-        brightnessControl.value = String(Math.round(settings.brightness * 100));
-        thicknessControl.value = String(Math.round(settings.thickness * 10));
-        sizeControl.value = String(Math.round(settings.size * 100));
-        brightnessOutput.textContent = Math.round(settings.brightness * 100) + "%";
-        thicknessOutput.textContent = settings.thickness.toFixed(1) + "×";
-        sizeOutput.textContent = settings.size.toFixed(2) + "×";
-        document.querySelectorAll(".scope-card").forEach(button => {
-          const active = button.dataset.scope === state.scopeId;
-          button.classList.toggle("active", active);
-          button.setAttribute("aria-pressed", String(active));
-          button.querySelector(".scope-card-status").textContent = active ? "Equipped" : "Select";
-        });
-        document.querySelectorAll(".color-swatch").forEach(button => {
-          button.setAttribute("aria-pressed", String(button.dataset.color === settings.color));
-        });
-        drawScopePreviews();
-      }
-
-      function draw() {
-        const rect = viewport.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = rect.width;
-        const h = rect.height;
-        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
-        }
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        drawBackground(w, h);
-        drawTarget();
-        drawReticle();
-        requestAnimationFrame(draw);
-      }
-
-      viewport.addEventListener("pointermove", event => {
-        const rect = viewport.getBoundingClientRect();
-        state.pointer.x = event.clientX - rect.left;
-        state.pointer.y = event.clientY - rect.top;
-        state.pointerActive = true;
-      });
-      viewport.addEventListener("pointerleave", () => { state.pointerActive = false; });
-      viewport.addEventListener("pointerdown", event => {
-        if (event.button === 0) fire();
-      });
-      fireButton.addEventListener("click", fire);
-      document.getElementById("openScopePicker").addEventListener("click", () => {
-        scopeModal.classList.add("open");
-        document.getElementById("closeScopePicker").focus();
-      });
-      document.getElementById("closeScopePicker").addEventListener("click", () => {
-        scopeModal.classList.remove("open");
-        document.getElementById("openScopePicker").focus();
-      });
-      scopeModal.addEventListener("click", event => {
-        if (event.target === scopeModal) {
-          scopeModal.classList.remove("open");
-          document.getElementById("openScopePicker").focus();
-        }
-      });
-      document.addEventListener("keydown", event => {
-        if (event.code === "Escape" && scopeModal.classList.contains("open")) {
-          scopeModal.classList.remove("open");
-          document.getElementById("openScopePicker").focus();
-          return;
-        }
-        if (event.code === "Space" && !event.repeat) {
-          event.preventDefault();
-          fire();
-        }
-      });
-      zoomButton.addEventListener("click", () => {
-        state.zoom = state.zoom === 1 ? 2 : state.zoom === 2 ? 4 : 1;
-        const label = state.zoom.toFixed(1) + "×";
-        zoomButton.textContent = label;
-        zoomReadout.textContent = "OPTIC " + label;
-        zoomButton.setAttribute("aria-label", "Change optic zoom, currently " + label);
-        updateBallistics();
-      });
-      document.querySelectorAll(".scope-card").forEach(button => {
-        button.addEventListener("click", () => {
-          state.scopeId = button.dataset.scope;
-          updateScopeControls();
-        });
-      });
-      document.querySelectorAll(".color-swatch").forEach(button => {
-        button.addEventListener("click", () => {
-          scopeSettings[state.scopeId].color = button.dataset.color;
-          updateScopeControls();
-        });
-      });
-      brightnessControl.addEventListener("input", () => {
-        scopeSettings[state.scopeId].brightness = Number(brightnessControl.value) / 100;
-        updateScopeControls();
-      });
-      thicknessControl.addEventListener("input", () => {
-        scopeSettings[state.scopeId].thickness = Number(thicknessControl.value) / 10;
-        updateScopeControls();
-      });
-      sizeControl.addEventListener("input", () => {
-        scopeSettings[state.scopeId].size = Number(sizeControl.value) / 100;
-        updateScopeControls();
-      });
-      document.getElementById("restartButton").addEventListener("click", () => {
-        state.level = 1; state.score = 0; state.hits = 0; state.criticals = 0;
-        state.shots = 0; state.complete = false;
-        endModal.classList.remove("open");
-        updateScoreboard();
-        setLevel();
-      });
-      window.addEventListener("resize", () => {
-        if (state.level) {
-          state.target.x = width() * .5;
-          state.target.y = height() * .48;
-          updateBallistics();
-        }
-      });
-
-      setLevel();
-      updateScoreboard();
-      updateScopeControls();
-      requestAnimationFrame(draw);
-    })();
-  </script>
-</body>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>
