@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111612">
+  <title>Deadeye — Long Range</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #e8e9de;
+      --muted: #92998c;
+      --line: rgba(224, 231, 211, .13);
+      --panel: rgba(18, 23, 19, .9);
+      --accent: #d7ed9b;
+      --accent-dark: #9ab75d;
+      --danger: #ed8f78;
+      font-family: "Segoe UI", "Arial", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 50% -20%, #344032 0, transparent 52%),
+        #101410;
+    }
+
+    button { font: inherit; }
+
+    .app {
+      width: min(1540px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 22px clamp(14px, 3vw, 42px) 25px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .topbar, .brand, .top-actions, .panel-heading, .readout, .bottom-bar,
+    .controls, .control-label, .skin-picker, .range-heading, .ammo-dots {
+      display: flex;
+      align-items: center;
+    }
+
+    .topbar, .panel-heading, .bottom-bar, .range-heading { justify-content: space-between; }
+    .brand { gap: 12px; }
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(215, 237, 155, .45);
+      border-radius: 50%;
+      color: var(--accent);
+      font-size: 20px;
+      line-height: 1;
+    }
+    .brand h1 { margin: 0; font-size: 17px; letter-spacing: .19em; font-weight: 700; }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 10px; letter-spacing: .16em; }
+    .top-actions { gap: 10px; color: var(--muted); font-size: 11px; letter-spacing: .11em; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px #d7ed9b; }
+
+    .game-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 286px;
+      gap: 16px;
+      flex: 1;
+      min-height: 580px;
+    }
+
+    .range-panel, .side-panel {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, .22);
+    }
+
+    .range-panel { min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .range-heading {
+      min-height: 49px;
+      padding: 0 17px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: .14em;
+    }
+    .range-heading strong { color: var(--ink); font-weight: 600; }
+    .range-heading .range-name { color: var(--accent); }
+    .viewport {
+      position: relative;
+      flex: 1;
+      min-height: 430px;
+      overflow: hidden;
+      background: #79816d;
+      cursor: crosshair;
+      isolation: isolate;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    .lens-shade {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 34%, rgba(4, 7, 5, .15) 70%, rgba(4, 7, 5, .62) 130%);
+    }
+    .scope-rim {
+      position: absolute;
+      z-index: 1;
+      inset: 13px;
+      pointer-events: none;
+      border: 1px solid rgba(226, 234, 210, .16);
+      box-shadow: inset 0 0 0 1px rgba(3, 5, 3, .15);
+    }
+    .scope-rim::before, .scope-rim::after {
+      content: "";
+      position: absolute;
+      background: rgba(226, 234, 210, .25);
+    }
+    .scope-rim::before { width: 1px; height: 20px; top: -1px; left: 50%; }
+    .scope-rim::after { height: 1px; width: 20px; left: -1px; top: 50%; }
+
+    .hud {
+      position: absolute;
+      z-index: 2;
+      color: rgba(242, 245, 231, .88);
+      text-shadow: 0 1px 5px #101510;
+      font-size: 10px;
+      letter-spacing: .1em;
+      pointer-events: none;
+    }
+    .hud-left { left: 28px; top: 24px; }
+    .hud-right { right: 28px; top: 24px; text-align: right; }
+    .hud-bottom { right: 28px; bottom: 23px; text-align: right; }
+    .hud .hud-value { display: block; margin-top: 5px; font-size: 14px; color: var(--accent); }
+    .wind-arrow { display: inline-block; margin-right: 5px; color: var(--accent); font-size: 14px; }
+    .toast {
+      position: absolute;
+      z-index: 3;
+      top: 21%;
+      left: 50%;
+      transform: translate(-50%, -7px);
+      padding: 10px 15px;
+      border: 1px solid rgba(215, 237, 155, .4);
+      background: rgba(13, 18, 14, .86);
+      color: var(--accent);
+      font-size: 11px;
+      letter-spacing: .16em;
+      opacity: 0;
+      transition: opacity .16s, transform .16s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.miss { color: var(--danger); border-color: rgba(237, 143, 120, .4); }
+
+    .side-panel { padding: 19px; display: flex; flex-direction: column; gap: 20px; }
+    .level-card {
+      padding: 17px;
+      border: 1px solid rgba(215, 237, 155, .2);
+      background: linear-gradient(135deg, rgba(215, 237, 155, .09), rgba(215, 237, 155, .015));
+    }
+    .eyebrow, .control-label, .stat-label {
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+    }
+    .level-number { display: flex; align-items: baseline; gap: 7px; margin: 8px 0 12px; }
+    .level-number strong { font-size: 42px; line-height: 1; font-weight: 500; letter-spacing: -.05em; }
+    .level-number span { color: var(--muted); font-size: 11px; }
+    .progress-track { height: 3px; background: rgba(255,255,255,.1); }
+    .progress-fill { width: 1%; height: 100%; background: var(--accent); transition: width .3s; }
+    .readout { justify-content: space-between; padding: 11px 0; border-bottom: 1px solid var(--line); }
+    .readout:last-child { border-bottom: 0; }
+    .readout strong { font-size: 13px; font-weight: 500; }
+    .readout .wind-value { color: var(--accent); }
+    .section { display: flex; flex-direction: column; gap: 11px; }
+    .control-label { justify-content: space-between; }
+    .skin-picker { gap: 7px; }
+    .skin-button {
+      min-width: 0;
+      flex: 1;
+      padding: 9px 5px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.025);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 9px;
+      letter-spacing: .07em;
+      transition: color .15s, border-color .15s, background .15s;
+    }
+    .skin-button:hover { color: var(--ink); border-color: rgba(215,237,155,.4); }
+    .skin-button.active { color: var(--accent); border-color: rgba(215,237,155,.55); background: rgba(215,237,155,.08); }
+    .skin-swatch { display: block; width: 16px; height: 16px; margin: 0 auto 6px; border: 1px solid currentColor; border-radius: 50%; position: relative; }
+    .skin-swatch::before, .skin-swatch::after { content: ""; position: absolute; background: currentColor; }
+    .skin-swatch::before { width: 1px; height: 20px; left: 7px; top: -3px; opacity: .8; }
+    .skin-swatch::after { height: 1px; width: 20px; top: 7px; left: -3px; opacity: .8; }
+    .skin-button[data-skin="amber"] { color: #e1b475; }
+    .skin-button[data-skin="amber"] .skin-swatch { border-radius: 3px; }
+    .skin-button[data-skin="amber"] .skin-swatch::after { width: 8px; left: 3px; }
+    .skin-button[data-skin="ice"] { color: #9ed5dd; }
+    .skin-button[data-skin="ice"] .skin-swatch { border-radius: 1px; transform: rotate(45deg) scale(.8); }
+    .skin-button.active[data-skin="amber"], .skin-button.active[data-skin="ice"] { border-color: currentColor; }
+    .ammo-dots { gap: 7px; }
+    .ammo-dot { width: 8px; height: 8px; border: 1px solid var(--accent-dark); border-radius: 50%; }
+    .ammo-dot.spent { border-color: rgba(255,255,255,.16); background: rgba(255,255,255,.06); }
+    .controls { gap: 8px; margin-top: auto; }
+    .fire-button, .zoom-button {
+      min-height: 45px;
+      border: 1px solid var(--accent);
+      cursor: pointer;
+      letter-spacing: .14em;
+      font-size: 10px;
+      font-weight: 700;
+      transition: transform .12s, background .15s;
+    }
+    .fire-button { flex: 1; background: var(--accent); color: #172011; }
+    .fire-button:hover { background: #e6f4bd; }
+    .fire-button:active, .zoom-button:active { transform: translateY(1px); }
+    .zoom-button { min-width: 67px; background: transparent; color: var(--accent); }
+    .zoom-button:hover { background: rgba(215,237,155,.08); }
+    button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    .hint { margin: -7px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .bottom-bar { min-height: 46px; color: var(--muted); font-size: 10px; letter-spacing: .09em; }
+    .bottom-stat { display: flex; align-items: center; gap: 9px; }
+    .bottom-stat strong { color: var(--ink); font-size: 13px; font-weight: 500; }
+    .keycap { padding: 3px 6px; border: 1px solid var(--line); color: var(--muted); font-size: 9px; }
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: rgba(7, 10, 8, .76);
+      backdrop-filter: blur(7px);
+    }
+    .modal.open { display: grid; }
+    .modal-card { width: min(390px, 100%); padding: 30px; border: 1px solid var(--line); background: #171d17; text-align: center; }
+    .modal-card h2 { margin: 12px 0 8px; font-weight: 500; letter-spacing: .04em; }
+    .modal-card p { margin: 0 0 22px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+
+    body[data-skin="amber"] { --accent: #e1b475; --accent-dark: #a8844e; }
+    body[data-skin="ice"] { --accent: #9ed5dd; --accent-dark: #6b9fa7; }
+
+    @media (max-width: 860px) {
+      .app { gap: 12px; padding-top: 14px; }
+      .game-layout { grid-template-columns: 1fr; min-height: 0; }
+      .viewport { min-height: min(58vh, 500px); }
+      .side-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px; }
+      .side-panel > .level-card { grid-row: span 2; }
+      .side-panel > .readouts { align-self: center; }
+      .side-panel > .section { grid-column: 1 / -1; }
+      .side-panel > .controls { grid-column: 1 / -1; }
+      .side-panel > .hint { grid-column: 1 / -1; }
+      .controls { margin-top: 0; }
+    }
+    @media (max-width: 520px) {
+      .brand-mark { width: 32px; height: 32px; }
+      .brand h1 { font-size: 14px; }
+      .brand p, .top-actions .status-copy { display: none; }
+      .range-heading { padding: 0 11px; font-size: 9px; }
+      .viewport { min-height: 54vh; }
+      .hud-left { left: 20px; top: 20px; }
+      .hud-right { right: 20px; top: 20px; }
+      .hud-bottom { right: 20px; bottom: 20px; }
+      .side-panel { grid-template-columns: 1fr; }
+      .side-panel > .level-card, .side-panel > .section, .side-panel > .controls, .side-panel > .hint { grid-column: auto; grid-row: auto; }
+      .side-panel > .readouts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+      .bottom-bar { gap: 8px; font-size: 8px; }
+      .bottom-stat { gap: 5px; }
+      .bottom-stat strong { font-size: 11px; }
+      .bottom-bar .keycap { display: none; }
+    }
+  </style>
+</head>
+<body data-skin="classic">
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">⌖</div>
+        <div>
+          <h1>DEADEYE</h1>
+          <p>LONG RANGE TRAINING</p>
+        </div>
+      </div>
+      <div class="top-actions"><span class="live-dot"></span><span class="status-copy">RANGE LIVE</span><span>•</span><span>SOLO DRILL</span></div>
+    </header>
+
+    <section class="game-layout" aria-label="Sniper training game">
+      <section class="range-panel">
+        <div class="range-heading">
+          <span><strong>FIELD 07</strong> <span class="range-name">/ HIGH DESERT</span></span>
+          <span id="zoomReadout">OPTIC 1.0×</span>
+        </div>
+        <div class="viewport" id="viewport" aria-label="Aiming range. Move your pointer to aim and click to fire.">
+          <canvas id="scene" aria-hidden="true"></canvas>
+          <div class="lens-shade"></div>
+          <div class="scope-rim"></div>
+          <div class="hud hud-left">WIND VECTOR <span class="hud-value"><span id="windArrow" class="wind-arrow">→</span><span id="windHud">4.2 m/s</span></span></div>
+          <div class="hud hud-right">RANGE <span id="distanceHud" class="hud-value">320 m</span></div>
+          <div class="hud hud-bottom">BALLISTIC SOLUTION <span id="solutionHud" class="hud-value">DRIFT 0.1 m · DROP 0.0 m</span></div>
+          <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        </div>
+        <div class="range-heading">
+          <span id="targetStatus">TRAINING DUMMY — ACQUIRE TARGET</span>
+          <span>VITAL ZONE <strong>ONLY CRITICAL</strong></span>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <div class="level-card">
+          <div class="eyebrow">MISSION PROGRESS</div>
+          <div class="level-number"><strong id="levelValue">01</strong><span>/ 100</span></div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+
+        <div class="readouts">
+          <div class="readout"><span class="stat-label">Distance</span><strong id="distanceValue">320 m</strong></div>
+          <div class="readout"><span class="stat-label">Wind</span><strong class="wind-value" id="windValue">4.2 m/s</strong></div>
+          <div class="readout"><span class="stat-label">Rounds</span><span class="ammo-dots" id="ammoDots" aria-label="3 rounds remaining"></span></div>
+          <div class="readout"><span class="stat-label">Accuracy</span><strong id="accuracyValue">—</strong></div>
+        </div>
+
+        <div class="section">
+          <div class="control-label"><span>OPTIC RETICLE</span><span>3 DESIGNS</span></div>
+          <div class="skin-picker" role="group" aria-label="Choose scope reticle">
+            <button class="skin-button active" data-skin="classic" aria-pressed="true"><span class="skin-swatch"></span>CLASSIC</button>
+            <button class="skin-button" data-skin="amber" aria-pressed="false"><span class="skin-swatch"></span>AMBER</button>
+            <button class="skin-button" data-skin="ice" aria-pressed="false"><span class="skin-swatch"></span>ICE</button>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="fire-button" id="fireButton">FIRE <span aria-hidden="true">↗</span></button>
+          <button class="zoom-button" id="zoomButton" aria-label="Change optic zoom">1.0×</button>
+        </div>
+        <p class="hint">Aim with your pointer. Compensate for wind drift and bullet drop, then fire. Click a vital zone for a critical hit.</p>
+      </aside>
+    </section>
+
+    <footer class="bottom-bar">
+      <div class="bottom-stat"><span>CRITICALS</span><strong id="critCount">00</strong></div>
+      <div class="bottom-stat"><span>TARGETS HIT</span><strong id="hitCount">00</strong></div>
+      <div class="bottom-stat"><span>SCORE</span><strong id="scoreValue">00000</strong></div>
+      <div class="bottom-stat"><span class="keycap">SPACE</span><span>FIRE</span></div>
+    </footer>
+  </main>
+
+  <div class="modal" id="endModal" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <div class="modal-card">
+      <div class="brand-mark" style="margin: 0 auto" aria-hidden="true">⌖</div>
+      <h2 id="endTitle">RANGE COMPLETE</h2>
+      <p>You cleared all 100 levels. Your final score and critical hits are ready for another run.</p>
+      <button class="fire-button" id="restartButton">RUN IT AGAIN</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("scene");
+      const ctx = canvas.getContext("2d");
+      const viewport = document.getElementById("viewport");
+      const levelEl = document.getElementById("levelValue");
+      const distanceValue = document.getElementById("distanceValue");
+      const windValue = document.getElementById("windValue");
+      const distanceHud = document.getElementById("distanceHud");
+      const windHud = document.getElementById("windHud");
+      const windArrow = document.getElementById("windArrow");
+      const solutionHud = document.getElementById("solutionHud");
+      const ammoDots = document.getElementById("ammoDots");
+      const accuracyValue = document.getElementById("accuracyValue");
+      const targetStatus = document.getElementById("targetStatus");
+      const toast = document.getElementById("toast");
+      const fireButton = document.getElementById("fireButton");
+      const zoomButton = document.getElementById("zoomButton");
+      const zoomReadout = document.getElementById("zoomReadout");
+      const endModal = document.getElementById("endModal");
+
+      const state = {
+        level: 1, score: 0, hits: 0, criticals: 0, shots: 0,
+        ammo: 3, wind: 0, windDirection: 1, distance: 0, zoom: 1,
+        pointer: { x: 0, y: 0 }, pointerActive: false, target: { x: 0, y: 0 },
+        toastTimer: 0, skin: "classic", complete: false, transitioning: false
+      };
+
+      const width = () => viewport.clientWidth;
+      const height = () => viewport.clientHeight;
+      const rand = (min, max) => min + Math.random() * (max - min);
+      const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+      function setLevel() {
+        state.distance = Math.round(260 + state.level * 58 + Math.pow(state.level, 1.35) * 4);
+        state.wind = Math.round((1.2 + state.level * .075 + rand(0, 2.2)) * 10) / 10;
+        state.windDirection = Math.random() < .5 ? -1 : 1;
+        state.target.x = width() * rand(.43, .58);
+        state.target.y = height() * rand(.43, .53);
+        state.ammo = 3;
+        state.transitioning = false;
+        levelEl.textContent = String(state.level).padStart(2, "0");
+        distanceValue.textContent = state.distance.toLocaleString() + " m";
+        distanceHud.textContent = state.distance.toLocaleString() + " m";
+        windValue.textContent = state.wind.toFixed(1) + " m/s";
+        windHud.textContent = state.wind.toFixed(1) + " m/s";
+        windArrow.textContent = state.windDirection > 0 ? "→" : "←";
+        document.getElementById("progressFill").style.width = (state.level / 100 * 100) + "%";
+        targetStatus.textContent = "TRAINING DUMMY — ACQUIRE TARGET";
+        updateAmmo();
+        updateBallistics();
+      }
+
+      function targetMetrics() {
+        const h = height();
+        const distanceScale = Math.min(1, 900 / state.distance);
+        const targetHeight = clamp(h * .34 * distanceScale * state.zoom, 42, h * .72);
+        return { x: state.target.x, y: state.target.y, h: targetHeight, w: targetHeight * .47 };
+      }
+
+      function ballistics() {
+        const target = targetMetrics();
+        const rangeKm = state.distance / 1000;
+        const driftMeters = state.wind * rangeKm * .025;
+        const dropMeters = rangeKm * rangeKm * .03;
+        const pixelsPerMeter = target.h / 1.8;
+        return {
+          driftMeters,
+          dropMeters,
+          x: state.windDirection * driftMeters * pixelsPerMeter,
+          y: dropMeters * pixelsPerMeter
+        };
+      }
+
+      function updateBallistics() {
+        const values = ballistics();
+        solutionHud.textContent = "DRIFT " + values.driftMeters.toFixed(2) + " m · DROP " + values.dropMeters.toFixed(2) + " m";
+      }
+
+      function updateAmmo() {
+        ammoDots.innerHTML = "";
+        for (let i = 0; i < 3; i++) {
+          const dot = document.createElement("span");
+          dot.className = "ammo-dot" + (i >= state.ammo ? " spent" : "");
+          dot.setAttribute("aria-hidden", "true");
+          ammoDots.appendChild(dot);
+        }
+        ammoDots.setAttribute("aria-label", state.ammo + " rounds remaining");
+      }
+
+      function showToast(message, miss) {
+        toast.textContent = message;
+        toast.classList.toggle("miss", Boolean(miss));
+        toast.classList.add("show");
+        window.clearTimeout(state.toastTimer);
+        state.toastTimer = window.setTimeout(() => toast.classList.remove("show"), 1300);
+      }
+
+      function updateScoreboard() {
+        document.getElementById("critCount").textContent = String(state.criticals).padStart(2, "0");
+        document.getElementById("hitCount").textContent = String(state.hits).padStart(2, "0");
+        document.getElementById("scoreValue").textContent = String(state.score).padStart(5, "0");
+        accuracyValue.textContent = state.shots ? Math.round((state.hits / state.shots) * 100) + "%" : "—";
+      }
+
+      function fire() {
+        if (state.complete || state.transitioning || endModal.classList.contains("open")) return;
+        if (state.ammo <= 0) {
+          showToast("NO ROUNDS — REPOSITIONING", true);
+          setLevel();
+          return;
+        }
+
+        state.ammo--;
+        state.shots++;
+        const target = targetMetrics();
+        const correction = ballistics();
+        const aimX = state.pointerActive ? state.pointer.x : width() / 2;
+        const aimY = state.pointerActive ? state.pointer.y : height() / 2;
+        const impactX = aimX + correction.x;
+        const impactY = aimY + correction.y;
+        const dx = impactX - target.x;
+        const dy = impactY - target.y;
+        const vitalDistance = Math.hypot(dx, dy - target.h * .13);
+        const vitalRadius = target.h * .075;
+        const bodyHit = Math.abs(dx) < target.w * .5 && Math.abs(dy) < target.h * .5;
+
+        if (vitalDistance <= vitalRadius) {
+          state.hits++;
+          state.criticals++;
+          state.score += 1000 + state.level * 25;
+          targetStatus.textContent = "VITAL HIT — CRITICAL";
+          showToast("VITAL HIT  /  CRITICAL +" + (1000 + state.level * 25), false);
+          updateAmmo();
+          updateScoreboard();
+          advanceLevel();
+        } else if (bodyHit) {
+          state.hits++;
+          state.score += 250 + state.level * 5;
+          targetStatus.textContent = "BODY HIT — NON-CRITICAL";
+          showToast("BODY HIT  /  NON-CRITICAL", false);
+          updateAmmo();
+          updateScoreboard();
+          advanceLevel();
+        } else {
+          targetStatus.textContent = "MISS — ADJUST FOR WIND & DROP";
+          showToast(state.ammo === 0 ? "MISS — LAST ROUND" : "MISS — ADJUST YOUR HOLD", true);
+          updateAmmo();
+          updateScoreboard();
+          if (state.ammo === 0) {
+            state.transitioning = true;
+            window.setTimeout(() => {
+              if (!state.complete) {
+                showToast("TARGET RESET — TRY AGAIN", true);
+                setLevel();
+              }
+            }, 850);
+          }
+        }
+      }
+
+      function advanceLevel() {
+        state.transitioning = true;
+        if (state.level >= 100) {
+          state.complete = true;
+          window.setTimeout(() => endModal.classList.add("open"), 650);
+          return;
+        }
+        state.level++;
+        window.setTimeout(setLevel, 450);
+      }
+
+      function drawBackground(w, h) {
+        const sky = ctx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, "#758374");
+        sky.addColorStop(.52, "#b2aa87");
+        sky.addColorStop(1, "#77765c");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        const sun = ctx.createRadialGradient(w * .77, h * .18, 2, w * .77, h * .18, h * .38);
+        sun.addColorStop(0, "rgba(242, 218, 164, .42)");
+        sun.addColorStop(1, "rgba(242, 218, 164, 0)");
+        ctx.fillStyle = sun;
+        ctx.fillRect(0, 0, w, h * .7);
+
+        ctx.fillStyle = "#81836c";
+        ctx.beginPath();
+        ctx.moveTo(0, h * .53);
+        ctx.lineTo(w * .13, h * .42);
+        ctx.lineTo(w * .28, h * .51);
+        ctx.lineTo(w * .46, h * .39);
+        ctx.lineTo(w * .66, h * .52);
+        ctx.lineTo(w * .84, h * .43);
+        ctx.lineTo(w, h * .49);
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#626a54";
+        ctx.beginPath();
+        ctx.moveTo(0, h * .67);
+        ctx.lineTo(w * .18, h * .57);
+        ctx.lineTo(w * .34, h * .68);
+        ctx.lineTo(w * .53, h * .55);
+        ctx.lineTo(w * .73, h * .67);
+        ctx.lineTo(w * .9, h * .57);
+        ctx.lineTo(w, h * .63);
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#474f3e";
+        ctx.beginPath();
+        ctx.moveTo(0, h * .76);
+        ctx.quadraticCurveTo(w * .3, h * .68, w * .56, h * .76);
+        ctx.quadraticCurveTo(w * .82, h * .68, w, h * .74);
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(215, 207, 165, .16)";
+        for (let i = 0; i < 18; i++) {
+          const x = (i * 197 + 41) % w;
+          const y = h * (.76 + (i % 5) * .045);
+          ctx.fillRect(x, y, 2, 2);
+        }
+      }
+
+      function drawTarget() {
+        const target = targetMetrics();
+        const s = target.h / 200;
+        const x = target.x;
+        const y = target.y;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(s, s);
+        ctx.fillStyle = "rgba(15, 20, 15, .24)";
+        ctx.beginPath();
+        ctx.ellipse(0, 96, 59, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#333a31";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(-25, 70); ctx.lineTo(-34, 178);
+        ctx.moveTo(25, 70); ctx.lineTo(34, 178);
+        ctx.stroke();
+        ctx.fillStyle = "#384136";
+        ctx.fillRect(-42, 174, 18, 6);
+        ctx.fillRect(24, 174, 18, 6);
+
+        const armor = ctx.createLinearGradient(-48, -30, 48, 80);
+        armor.addColorStop(0, "#b8b49b");
+        armor.addColorStop(.5, "#898d78");
+        armor.addColorStop(1, "#575f50");
+        ctx.fillStyle = armor;
+        ctx.beginPath();
+        ctx.moveTo(-26, -42); ctx.lineTo(26, -42); ctx.lineTo(43, -21);
+        ctx.lineTo(35, 72); ctx.lineTo(24, 83); ctx.lineTo(-24, 83);
+        ctx.lineTo(-35, 72); ctx.lineTo(-43, -21); ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(24, 30, 24, .65)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.strokeStyle = "#686e5b";
+        ctx.lineWidth = 14;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-35, -25); ctx.lineTo(-51, 35);
+        ctx.moveTo(35, -25); ctx.lineTo(51, 35);
+        ctx.stroke();
+        ctx.fillStyle = "#8b8e79";
+        ctx.beginPath();
+        ctx.arc(0, -63, 23, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#3e463b";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#4a5346";
+        ctx.fillRect(-19, -72, 38, 9);
+
+        ctx.fillStyle = "rgba(16, 23, 17, .24)";
+        ctx.fillRect(-8, -31, 16, 96);
+        ctx.fillStyle = "#d7ed9b";
+        ctx.globalAlpha = .9;
+        ctx.beginPath();
+        ctx.arc(0, 26, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#b84d39";
+        ctx.beginPath();
+        ctx.arc(0, 26, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f3d9ae";
+        ctx.beginPath();
+        ctx.arc(0, 26, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = "rgba(247, 235, 190, .8)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 26, 20, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawReticle() {
+        const x = state.pointerActive ? state.pointer.x : width() / 2;
+        const y = state.pointerActive ? state.pointer.y : height() / 2;
+        const color = getComputedStyle(document.body).getPropertyValue("--accent").trim();
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 1;
+        ctx.globalAlpha = .9;
+        if (state.skin === "classic") {
+          const gap = 7;
+          const arm = 17;
+          ctx.beginPath();
+          ctx.moveTo(x - arm, y); ctx.lineTo(x - gap, y);
+          ctx.moveTo(x + gap, y); ctx.lineTo(x + arm, y);
+          ctx.moveTo(x, y - arm); ctx.lineTo(x, y - gap);
+          ctx.moveTo(x, y + gap); ctx.lineTo(x, y + arm);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(x, y, 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (state.skin === "amber") {
+          ctx.beginPath();
+          ctx.arc(x, y, 12, 0, Math.PI * 2);
+          ctx.moveTo(x - 25, y); ctx.lineTo(x - 15, y);
+          ctx.moveTo(x + 15, y); ctx.lineTo(x + 25, y);
+          ctx.moveTo(x, y - 25); ctx.lineTo(x, y - 15);
+          ctx.moveTo(x, y + 15); ctx.lineTo(x, y + 25);
+          ctx.moveTo(x - 22, y - 4); ctx.lineTo(x - 22, y + 4);
+          ctx.moveTo(x + 22, y - 4); ctx.lineTo(x + 22, y + 4);
+          ctx.stroke();
+          ctx.fillRect(x - 1, y - 1, 2, 2);
+        } else {
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.arc(x, y, 19, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.moveTo(x - 27, y); ctx.lineTo(x - 8, y);
+          ctx.moveTo(x + 8, y); ctx.lineTo(x + 27, y);
+          ctx.moveTo(x, y - 27); ctx.lineTo(x, y - 8);
+          ctx.moveTo(x, y + 8); ctx.lineTo(x, y + 27);
+          ctx.moveTo(x, y - 4); ctx.lineTo(x + 4, y);
+          ctx.lineTo(x, y + 4); ctx.lineTo(x - 4, y); ctx.closePath();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function draw() {
+        const rect = viewport.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = rect.width;
+        const h = rect.height;
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawBackground(w, h);
+        drawTarget();
+        drawReticle();
+        requestAnimationFrame(draw);
+      }
+
+      viewport.addEventListener("pointermove", event => {
+        const rect = viewport.getBoundingClientRect();
+        state.pointer.x = event.clientX - rect.left;
+        state.pointer.y = event.clientY - rect.top;
+        state.pointerActive = true;
+      });
+      viewport.addEventListener("pointerleave", () => { state.pointerActive = false; });
+      viewport.addEventListener("pointerdown", event => {
+        if (event.button === 0) fire();
+      });
+      fireButton.addEventListener("click", fire);
+      document.addEventListener("keydown", event => {
+        if (event.code === "Space" && !event.repeat) {
+          event.preventDefault();
+          fire();
+        }
+      });
+      zoomButton.addEventListener("click", () => {
+        state.zoom = state.zoom === 1 ? 2 : state.zoom === 2 ? 4 : 1;
+        const label = state.zoom.toFixed(1) + "×";
+        zoomButton.textContent = label;
+        zoomReadout.textContent = "OPTIC " + label;
+        zoomButton.setAttribute("aria-label", "Change optic zoom, currently " + label);
+        updateBallistics();
+      });
+      document.querySelectorAll(".skin-button").forEach(button => {
+        button.addEventListener("click", () => {
+          state.skin = button.dataset.skin;
+          document.body.dataset.skin = state.skin;
+          document.querySelectorAll(".skin-button").forEach(skinButton => {
+            const active = skinButton === button;
+            skinButton.classList.toggle("active", active);
+            skinButton.setAttribute("aria-pressed", String(active));
+          });
+        });
+      });
+      document.getElementById("restartButton").addEventListener("click", () => {
+        state.level = 1; state.score = 0; state.hits = 0; state.criticals = 0;
+        state.shots = 0; state.complete = false;
+        endModal.classList.remove("open");
+        updateScoreboard();
+        setLevel();
+      });
+      window.addEventListener("resize", () => {
+        if (state.level) {
+          state.target.x = width() * .5;
+          state.target.y = height() * .48;
+          updateBallistics();
+        }
+      });
+
+      setLevel();
+      updateScoreboard();
+      requestAnimationFrame(draw);
+    })();
+  </script>
+</body>
+</html>
